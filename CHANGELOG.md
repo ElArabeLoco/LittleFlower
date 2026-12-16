@@ -11,6 +11,19 @@ Releases from v0.1.0 onward are automated via
 
 ---
 
+## [0.21.0](https://github.com/ElArabeLoco/LittleFlower/compare/littleflower-v0.20.0...littleflower-v0.21.0) (2026-12-16)
+
+
+### Features
+
+* **budgets:** compute what an unpaid partida carries to the next month ([#94](https://github.com/ElArabeLoco/LittleFlower/issues/94)) ([e7dce27](https://github.com/ElArabeLoco/LittleFlower/commit/e7dce2767bee8bb27d37ea9b3ce67d1bead9bb57))
+* **income:** use a month's TRM for the rest of its year ([#93](https://github.com/ElArabeLoco/LittleFlower/issues/93)) ([67f5f36](https://github.com/ElArabeLoco/LittleFlower/commit/67f5f3637026b5d1b40a1632d6cd1e4f8858073c))
+
+
+### Bug Fixes
+
+* **dates:** use the device's local month and day instead of UTC ([e7dce27](https://github.com/ElArabeLoco/LittleFlower/commit/e7dce2767bee8bb27d37ea9b3ce67d1bead9bb57))
+
 ## [0.20.0](https://github.com/ElArabeLoco/LittleFlower/compare/littleflower-v0.19.0...littleflower-v0.20.0) (2026-10-26)
 
 
