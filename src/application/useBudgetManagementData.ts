@@ -16,6 +16,8 @@ export function splitBudgetsByLifecycle<T extends LifecycleBudget>(budgets: T[],
     .filter(b => isFinished(b.end_month, currentMonth))
     .sort((a, b) => (b.end_month ?? '').localeCompare(a.end_month ?? '') || a.name.localeCompare(b.name));
   return {
+    /** Each active budget once, by name. */
+    active: [...active].sort((a, b) => a.name.localeCompare(b.name)),
     creditCard: active.filter(b => b.payment_mode === 'credit_card' || b.payment_mode === 'both'),
     cash: active.filter(b => b.payment_mode === 'cash' || b.payment_mode === 'both'),
     finished,

@@ -12,6 +12,7 @@ import { getCurrentMonth } from '@/shared/helpers';
 import { CATEGORIES } from '@/domain/budget/categories';
 import type { PaymentMode } from '@/domain/budget/Budget';
 import { rangeViolation } from '@/domain/budget/budgetLifecycle';
+import { carryFromMonth, suggestsCarryOver } from '@/domain/budget/carryOver';
 import { useBudgetMutations, BudgetExpenseRangeError, type BackfillSummary } from '@/application/useBudgetMutations';
 import { formatMonthLabel, rangeErrorMessage, type BudgetFormState, type DebtOption, type ExpenseSpan } from './types';
 
@@ -24,6 +25,8 @@ const defaultForm = (): BudgetFormState => ({
   default_amount: '0',
   payment_mode: 'credit_card',
   debt_id: '',
+  carry_from_month: null,
+  carries: null,
 });
 
 interface BudgetFormDialogProps {
@@ -181,7 +184,10 @@ export function BudgetFormDialog({ mode, initial, budgetId, householdId, userId,
     if (amount !== null) void save(amount, recordPayments);
   }
 
+  const carries = form.carries ?? suggestsCarryOver(form.category_id, form.debt_id || null);
+
   async function save(amount: number, recordPayments: boolean) {
+    const carry_from_month = carryFromMonth(carries, form.carry_from_month, form.start_month, getCurrentMonth());
     setIsLoading(true);
     try {
       if (mode === 'create') {
@@ -194,6 +200,7 @@ export function BudgetFormDialog({ mode, initial, budgetId, householdId, userId,
           default_amount: amount,
           payment_mode: form.payment_mode,
           debt_id: form.debt_id || null,
+          carry_from_month,
         });
       } else if (mode === 'edit' && budgetId) {
         // Payments first: if saving the link fails, a retry finds them already recorded
@@ -207,6 +214,7 @@ export function BudgetFormDialog({ mode, initial, budgetId, householdId, userId,
           end_month: form.end_month || null,
           debt_id: form.debt_id || null,
           payment_mode: form.payment_mode,
+          carry_from_month,
         });
       }
       setOpen(false);
@@ -317,6 +325,36 @@ export function BudgetFormDialog({ mode, initial, budgetId, householdId, userId,
               ))}
             </div>
           </div>
+
+          <fieldset className="space-y-1.5">
+            <legend className="mb-1.5 text-sm font-medium text-[var(--text-primary)]">{t.carry.formTitle}</legend>
+            {([
+              { value: true, label: t.carry.formCarries, hint: t.carry.formCarriesHint },
+              { value: false, label: t.carry.formResets, hint: form.carry_from_month ? t.carry.formTurnOffHint : t.carry.formResetsHint },
+            ]).map(option => (
+              <label
+                key={String(option.value)}
+                className={cn(
+                  'flex cursor-pointer items-start gap-2.5 rounded-lg border-2 px-3 py-2.5 transition-colors',
+                  carries === option.value
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10'
+                    : 'border-[var(--border-subtle)] hover:border-[var(--border-medium)]',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="b-carries"
+                  className="mt-0.5 size-4 shrink-0 accent-[var(--color-primary)]"
+                  checked={carries === option.value}
+                  onChange={() => set('carries', option.value)}
+                />
+                <span>
+                  <span className="block text-sm font-medium text-[var(--text-primary)]">{option.label}</span>
+                  <span className="block text-xs text-[var(--text-secondary)]">{option.hint}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
 
           {(form.category_id === 'debt' || form.debt_id) && debts.length > 0 && (
             <div className="space-y-1.5">

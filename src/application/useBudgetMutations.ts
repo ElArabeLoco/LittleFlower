@@ -14,6 +14,9 @@ import {
   type RegisterFullPaymentPayload,
   type ApplyForwardPayload,
 } from '@/infrastructure/powersync/mutationWrappers';
+import type { BudgetRow } from '@/infrastructure/powersync/queries/types';
+import { carryFromMonth } from '@/domain/budget/carryOver';
+import { getCurrentMonth } from '@/shared/helpers';
 import { summarizeBackfill, type BackfillSummary } from '@/domain/debt/backfill';
 
 export { BudgetExpenseRangeError } from '@/domain/budget/budgetLifecycle';
@@ -33,6 +36,18 @@ export function useBudgetMutations(householdId: string, userId: string) {
   const updateBudget = useCallback(
     async (id: string, patch: Parameters<typeof updateBudgetMW>[1]) => {
       return updateBudgetMW(id, patch, userId);
+    },
+    [userId],
+  );
+
+  /** Turns the carry-over on for the chosen budgets and off for the rest; writes only the changes. */
+  const setCarryOver = useCallback(
+    async (budgets: Pick<BudgetRow, 'id' | 'start_month' | 'carry_from_month'>[], chosenIds: ReadonlySet<string>) => {
+      const currentMonth = getCurrentMonth();
+      for (const b of budgets) {
+        const next = carryFromMonth(chosenIds.has(b.id), b.carry_from_month, b.start_month, currentMonth);
+        if (next !== b.carry_from_month) await updateBudgetMW(b.id, { carry_from_month: next }, userId);
+      }
     },
     [userId],
   );
@@ -96,6 +111,7 @@ export function useBudgetMutations(householdId: string, userId: string) {
   return {
     insertBudget,
     updateBudget,
+    setCarryOver,
     finishBudget,
     deleteBudget,
     upsertBudgetMonth,

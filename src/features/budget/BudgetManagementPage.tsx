@@ -10,6 +10,7 @@ import { useBudgetManagementData } from '@/application/useBudgetManagementData';
 import { useDebtOptionsQuery } from '@/infrastructure/powersync/queries/useDebtQueries';
 import { BudgetFormDialog } from './BudgetFormDialog';
 import { BudgetList } from './BudgetList';
+import { CarryOverSetup } from './CarryOverSetup';
 
 export function BudgetManagementPage() {
   const { t } = useI18n();
@@ -17,7 +18,7 @@ export function BudgetManagementPage() {
   const householdId = session?.householdId ?? '';
   const userId = session?.userId ?? '';
 
-  const { creditCard, cash, finished, expenseSpans, hasBudgets } = useBudgetManagementData();
+  const { active, creditCard, cash, finished, expenseSpans, hasBudgets } = useBudgetManagementData();
   const [showFinished, setShowFinished] = useState(false);
   const { data: debtOptions = [] } = useDebtOptionsQuery();
   const { deleteBudget } = useBudgetMutations(householdId, userId);
@@ -62,6 +63,8 @@ export function BudgetManagementPage() {
             <p className="text-xs mt-1">{t.budgets.createFirst}</p>
           </div>
         )}
+
+        {active.length > 0 && <CarryOverSetup budgets={active} householdId={householdId} userId={userId} />}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           {creditCard.length > 0 && (

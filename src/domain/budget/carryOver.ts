@@ -130,8 +130,16 @@ export function settlementMonth(
   return carry && budget.end_month !== null && budget.end_month < own.month ? carry.lastMonth : own;
 }
 
-/** First month that carries when the rule is turned on: never an already closed one. */
-export function carryStartMonth(startMonth: string, currentMonth: string): string {
+/**
+ * `carry_from_month` to save. Turning the rule on starts in the current month,
+ * so months closed before never show up as debt; one already running keeps its
+ * first month.
+ */
+export function carryFromMonth(
+  carries: boolean, previous: string | null, startMonth: string, currentMonth: string,
+): string | null {
+  if (!carries) return null;
+  if (previous && previous <= currentMonth) return previous;
   return startMonth > currentMonth ? startMonth : currentMonth;
 }
 
