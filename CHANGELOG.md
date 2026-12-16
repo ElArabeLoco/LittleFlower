@@ -11,6 +11,13 @@ Releases from v0.1.0 onward are automated via
 
 ---
 
+## [0.22.1](https://github.com/ElArabeLoco/LittleFlower/compare/littleflower-v0.22.0...littleflower-v0.22.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **nav:** reopen Gastos in the view used last, month or year ([#102](https://github.com/ElArabeLoco/LittleFlower/issues/102)) ([2c750a2](https://github.com/ElArabeLoco/LittleFlower/commit/2c750a2880d6add21ce7ef66985c50074b3c5264))
+
 ## [0.22.0](https://github.com/ElArabeLoco/LittleFlower/compare/littleflower-v0.21.0...littleflower-v0.22.0) (2026-12-16)
 
 
