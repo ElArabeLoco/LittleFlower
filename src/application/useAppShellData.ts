@@ -4,9 +4,9 @@ import {
   useBudgetWithExpenseTotals,
   type BudgetWithExpenseTotalsRow,
 } from '@/infrastructure/powersync/queries/useBudgetQueries';
-import { useExchangeRateForMonth } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
 import { useIncomeMonthAmountsForMonth } from '@/infrastructure/powersync/queries/useIncomeQueries';
 import { useExpenseSumsByModeForMonth } from '@/infrastructure/powersync/queries/useExpenseQueries';
+import { useMonthRate } from './useExchangeRates';
 
 export interface AppShellMetrics {
   creditCardRows: BudgetWithExpenseTotalsRow[];
@@ -36,11 +36,10 @@ export interface AppShellMetrics {
  */
 export function useAppShellData(month: string): AppShellMetrics {
   const { data: budgetRows = [] } = useBudgetWithExpenseTotals(month);
-  const { data: rateRows = [] } = useExchangeRateForMonth(month);
   const { data: incomeRows = [] } = useIncomeMonthAmountsForMonth(month);
   const { data: expenseSumsByMode = [] } = useExpenseSumsByModeForMonth(month);
 
-  const trm = rateRows[0]?.rate ?? null;
+  const trm = useMonthRate(month)?.rate ?? null;
 
   // Expense totals split by payment mode, keyed by budget_month_id.
   // Mirrors useMonthViewData: CC group counts only paid_with_credit_card=1,

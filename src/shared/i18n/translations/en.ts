@@ -199,7 +199,7 @@ export const en: Translations = {
         formula: 'Available − expenses paid in cash',
       },
       available: {
-        description: 'The money coming into the household this month, adding up every active income. Dollar income is converted to pesos with the month’s exchange rate; without that rate it is left out.',
+        description: 'The money coming into the household this month, adding up every active income. Dollar income is converted to pesos with the month’s exchange rate or, if it has none, with another month’s rate from the same year. If the year has no rate, it is left out.',
         formula: 'Sum of the month’s income, in pesos',
       },
       budgeted: {
@@ -580,6 +580,8 @@ export const en: Translations = {
     // TRM section
     trmTitle: 'TRM · USD → COP',
     trmEstimated: 'Estimated',
+    trmInherited: (month: string) => `Uses the ${month} TRM`,
+    trmYearHint: 'Also used in the months of this year that have no TRM of their own.',
     noTrm: 'No TRM — USD income is not converted',
     trmEdit: 'Edit',
     trmEnter: 'Enter',
@@ -1086,7 +1088,7 @@ export const en: Translations = {
     syncedState: 'Synced',
     syncedDetail: 'Your partner already sees both changes',
     currencyTitle: 'Pesos and dollars',
-    currencyDesc: 'If one of you earns in dollars, Florecita converts it with the exchange rate you record each month.',
+    currencyDesc: 'If one of you earns in dollars, Florecita converts it with the exchange rate you record.',
     usdIncome: 'Income in dollars',
     monthTrm: 'October exchange rate',
     availableCop: 'Available in pesos',

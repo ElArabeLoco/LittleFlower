@@ -11,6 +11,7 @@ interface TrmSectionProps {
   month: string;
   householdId: string;
   userId: string;
+  /** Rate the month uses: its own, or one taken from another month of the year. */
   exchangeRate: ExchangeRateRow | null;
 }
 
@@ -21,6 +22,10 @@ export function TrmSection({ month, householdId, userId, exchangeRate }: TrmSect
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const hasTrm = exchangeRate !== null;
+  const inherited = hasTrm && exchangeRate.month !== month;
+  const sourceMonth = exchangeRate ? (t.months.full[exchangeRate.month.slice(5)] ?? exchangeRate.month) : '';
 
   function startEdit() {
     setValue(exchangeRate ? String(exchangeRate.rate) : '');
@@ -33,7 +38,8 @@ export function TrmSection({ month, householdId, userId, exchangeRate }: TrmSect
     setSaving(true);
     try {
       await upsertExchangeRate({
-        id: exchangeRate?.id,
+        // An inherited rate belongs to another month: save a new one, leave that one alone.
+        id: inherited ? undefined : exchangeRate?.id,
         from_currency: 'USD',
         to_currency: 'COP',
         month,
@@ -45,8 +51,6 @@ export function TrmSection({ month, householdId, userId, exchangeRate }: TrmSect
       setEditing(false);
     }
   }
-
-  const hasTrm = exchangeRate !== null;
 
   return (
     <div className={cn('rounded-xl border p-4',
@@ -98,6 +102,11 @@ export function TrmSection({ month, householdId, userId, exchangeRate }: TrmSect
           </div>
         )}
       </div>
+      {(editing || inherited) && (
+        <p className="mt-2 text-xs text-[var(--text-secondary)]">
+          {editing ? t.income.trmYearHint : t.income.trmInherited(sourceMonth)}
+        </p>
+      )}
     </div>
   );
 }

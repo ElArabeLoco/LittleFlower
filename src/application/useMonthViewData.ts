@@ -3,9 +3,9 @@ import { toCOPWithMissing } from '@/shared/helpers';
 import { useBudgetsQuery, useBudgetMonthsForMonth } from '@/infrastructure/powersync/queries/useBudgetQueries';
 import { useExpenseSumsByModeForMonth } from '@/infrastructure/powersync/queries/useExpenseQueries';
 import { useIncomesForMonth, useIncomeMonthsForMonth } from '@/infrastructure/powersync/queries/useIncomeQueries';
-import { useExchangeRateForMonth } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
 import type { BudgetRow, BudgetMonthRow, IncomeRow, IncomeMonthRow } from '@/infrastructure/powersync/queries/types';
 import { cashEnvelope } from './cashEnvelope';
+import { useMonthRate } from './useExchangeRates';
 
 export type { BudgetRow, BudgetMonthRow, IncomeRow, IncomeMonthRow };
 
@@ -32,8 +32,10 @@ export interface MonthViewData {
   activeIncomes: IncomeRow[];
   /** Lookup: income_id → IncomeMonthRow override. */
   imMap: Map<string, IncomeMonthRow>;
-  /** USD→COP rate for the month (null if not set). */
+  /** USD→COP rate the month uses (null if its year has none). */
   trm: number | null;
+  /** Month that rate was recorded in; another one of the year when it is inherited. */
+  trmMonth: string | null;
   /** Total available income in COP for the month. */
   totalAvailable: number;
   /** True when USD incomes exist but no TRM is set for the month. */
@@ -60,9 +62,9 @@ export function useMonthViewData(month: string): MonthViewData {
   const { data: expenseSumsByMode = [] } = useExpenseSumsByModeForMonth(month);
   const { data: incomes = [] } = useIncomesForMonth(month);
   const { data: incomeMonths = [] } = useIncomeMonthsForMonth(month);
-  const { data: rateRows = [] } = useExchangeRateForMonth(month);
+  const exchangeRate = useMonthRate(month);
 
-  const trm = rateRows[0]?.rate ?? null;
+  const trm = exchangeRate?.rate ?? null;
 
   // Build lookup maps
   const bmMap = useMemo(() => {
@@ -166,6 +168,7 @@ export function useMonthViewData(month: string): MonthViewData {
     activeIncomes,
     imMap,
     trm,
+    trmMonth: exchangeRate?.month ?? null,
     totalAvailable,
     hasMissingTrm,
     ccTotals,

@@ -12,7 +12,7 @@ import { buttonVariants } from '@/shared/ui/buttonVariants';
 
 interface QuickActionsCardProps {
   onRecordExpense: () => void;
-  /** "TRM de octubre: $4.180", or null when the month has no rate. */
+  /** "TRM de octubre: $4.180", naming the month it was recorded in; null when the year has no rate. */
   trmText: string | null;
 }
 
