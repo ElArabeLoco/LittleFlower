@@ -23,6 +23,7 @@ export interface IncomeMonthRow {
 
 export interface ExchangeRateRow {
   id: string;
+  month: string;
   rate: number;
   source: string;
 }

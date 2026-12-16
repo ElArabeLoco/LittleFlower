@@ -32,6 +32,7 @@ export function HomePage() {
   const monthName = t.months.full[monthNumber] ?? monthNumber;
 
   const data = useHomeData(month, userId);
+  const trmMonthName = t.months.full[data.trmMonth?.slice(5) ?? monthNumber] ?? monthName;
   const { upsertBudgetMonth, updateBudgetMonthExecution } = useBudgetMutations(householdId, userId);
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -79,7 +80,7 @@ export function HomePage() {
       dateLine={dateLine}
       monthLabel={`${monthName} ${year}`}
       data={data}
-      trmText={data.trm ? t.home.trmOf(monthName.toLocaleLowerCase(), `$${formatNumber(data.trm)}`) : null}
+      trmText={data.trm ? t.home.trmOf(trmMonthName.toLocaleLowerCase(), `$${formatNumber(data.trm)}`) : null}
       sectionLines={{
         month: t.home.monthLine(data.budgets.executedCount, data.budgets.totalCount),
         income: t.home.incomeLine(data.incomeCount, data.hasForeignIncome),

@@ -22,6 +22,8 @@ export interface HomeData {
   balance: MonthBalance;
   budgets: MonthBudgets;
   trm: number | null;
+  /** Month the TRM was recorded in (see useMonthViewData). */
+  trmMonth: string | null;
   /** A foreign-currency income has no TRM for the month, so it is left out. */
   hasMissingTrm: boolean;
   incomeCount: number;
@@ -38,6 +40,7 @@ export function useHomeData(month: string, userId: string): HomeData {
     bmMap,
     activeIncomes,
     trm,
+    trmMonth,
     totalAvailable,
     hasMissingTrm,
     cashTotals,
@@ -67,6 +70,7 @@ export function useHomeData(month: string, userId: string): HomeData {
     balance,
     budgets,
     trm,
+    trmMonth,
     hasMissingTrm,
     incomeCount: activeIncomes.length,
     hasForeignIncome: activeIncomes.some(income => income.currency !== 'COP'),

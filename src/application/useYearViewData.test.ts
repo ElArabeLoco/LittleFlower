@@ -156,6 +156,20 @@ describe('useYearViewData', () => {
     expect(result.current.availableMap.get('2025-03')).toBe(Math.round(1_000 * trm));
   });
 
+  it('availableMap fills months without a rate from the same year', () => {
+    (useActiveIncomes as Mock).mockReturnValue({
+      data: [makeIncomeRow({ id: 'inc-usd', default_amount: 1_000, currency: 'USD', start_month: '2025-01' })],
+    });
+    (useExchangeRatesForRange as Mock).mockReturnValue({
+      data: [makeRateRow('2025-03', 4_200), makeRateRow('2025-07', 4_500)],
+    });
+
+    const { result } = renderHook(() => useYearViewData(2025, MONTHS_2025));
+    expect(result.current.availableMap.get('2025-01')).toBe(4_200_000);
+    expect(result.current.availableMap.get('2025-06')).toBe(4_200_000);
+    expect(result.current.availableMap.get('2025-12')).toBe(4_500_000);
+  });
+
   it('availableMap excludes income whose end_month < the queried month', () => {
     (useActiveIncomes as Mock).mockReturnValue({
       data: [

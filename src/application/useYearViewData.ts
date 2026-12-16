@@ -3,7 +3,7 @@ import { toCOP } from '@/shared/helpers';
 import { useBudgetsQuery, useBudgetMonthsForRange } from '@/infrastructure/powersync/queries/useBudgetQueries';
 import { useExpenseSumsByModeForRange } from '@/infrastructure/powersync/queries/useExpenseQueries';
 import { useActiveIncomes, useIncomeMonthsForRange } from '@/infrastructure/powersync/queries/useIncomeQueries';
-import { useExchangeRatesForRange } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
+import { useMonthlyRates } from './useExchangeRates';
 import { isActiveInRange } from './yearViewLens';
 import type { BudgetRow, BudgetMonthRow } from '@/infrastructure/powersync/queries/types';
 
@@ -53,7 +53,7 @@ export function useYearViewData(year: number, months: string[]): YearViewData {
   const { data: budgetMonths = [] } = useBudgetMonthsForRange(fromMonth, toMonth);
   const { data: incomes = [] } = useActiveIncomes();
   const { data: incomeMonths = [] } = useIncomeMonthsForRange(fromMonth, toMonth);
-  const { data: exchangeRates = [] } = useExchangeRatesForRange(fromMonth, toMonth);
+  const rateMap = useMonthlyRates(months);
   const { data: expenseSumsByMode = [] } = useExpenseSumsByModeForRange(fromMonth, toMonth);
 
   const bmMap = useMemo(() => {
@@ -84,12 +84,6 @@ export function useYearViewData(year: number, months: string[]): YearViewData {
     }
     return m;
   }, [expenseSumsByMode]);
-
-  const rateMap = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of exchangeRates) m.set(r.month, r.rate);
-    return m;
-  }, [exchangeRates]);
 
   const imMap = useMemo(() => {
     const m = new Map<string, { income_id: string; month: string; real_amount: number; currency: string }>();

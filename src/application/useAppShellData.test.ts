@@ -9,7 +9,7 @@ vi.mock('@/infrastructure/powersync/queries/useExpenseQueries', () => ({
   useExpenseSumsByModeForMonth: vi.fn(),
 }));
 vi.mock('@/infrastructure/powersync/queries/useExchangeRateQueries', () => ({
-  useExchangeRateForMonth: vi.fn(),
+  useExchangeRatesForRange: vi.fn(),
 }));
 vi.mock('@/infrastructure/powersync/queries/useIncomeQueries', () => ({
   useIncomeMonthAmountsForMonth: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock('@/infrastructure/powersync/queries/useIncomeQueries', () => ({
 
 import { useBudgetWithExpenseTotals } from '@/infrastructure/powersync/queries/useBudgetQueries';
 import { useExpenseSumsByModeForMonth } from '@/infrastructure/powersync/queries/useExpenseQueries';
-import { useExchangeRateForMonth } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
+import { useExchangeRatesForRange } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
 import { useIncomeMonthAmountsForMonth } from '@/infrastructure/powersync/queries/useIncomeQueries';
 import { useAppShellData } from './useAppShellData';
 import type { BudgetWithExpenseTotalsRow } from '@/infrastructure/powersync/queries/useBudgetQueries';
@@ -45,7 +45,7 @@ describe('useAppShellData', () => {
   beforeEach(() => {
     (useBudgetWithExpenseTotals as Mock).mockReturnValue({ data: [] });
     (useExpenseSumsByModeForMonth as Mock).mockReturnValue({ data: [] });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
     (useIncomeMonthAmountsForMonth as Mock).mockReturnValue({ data: [] });
   });
 
@@ -189,12 +189,21 @@ describe('useAppShellData', () => {
         makeIncomeAmountRow(1_000, 'USD'), // 1000 USD * 4200 TRM = 4,200,000 COP
       ],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({
-      data: [{ rate: trm }],
+    (useExchangeRatesForRange as Mock).mockReturnValue({
+      data: [{ month: '2025-03', rate: trm }],
     });
 
     const { result } = renderHook(() => useAppShellData('2025-03'));
     expect(result.current.availableIncome).toBe(2_000_000 + Math.round(1_000 * trm));
+  });
+
+  it("availableIncome uses another month's TRM of the same year", () => {
+    (useIncomeMonthAmountsForMonth as Mock).mockReturnValue({ data: [makeIncomeAmountRow(1_000, 'USD')] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [{ month: '2025-01', rate: 4_200 }] });
+
+    const { result } = renderHook(() => useAppShellData('2025-03'));
+    expect(result.current.availableIncome).toBe(4_200_000);
+    expect(result.current.missingTrm).toBe(false);
   });
 
   it('availableIncome excludes USD income when no TRM', () => {
@@ -204,7 +213,7 @@ describe('useAppShellData', () => {
         makeIncomeAmountRow(1_000, 'USD'),
       ],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
 
     const { result } = renderHook(() => useAppShellData('2025-03'));
     expect(result.current.availableIncome).toBe(2_000_000);
@@ -238,7 +247,7 @@ describe('useAppShellData', () => {
     (useIncomeMonthAmountsForMonth as Mock).mockReturnValue({
       data: [makeIncomeAmountRow(1_000, 'USD')],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
 
     const { result } = renderHook(() => useAppShellData('2025-03'));
     expect(result.current.missingTrm).toBe(true);
@@ -248,7 +257,7 @@ describe('useAppShellData', () => {
     (useIncomeMonthAmountsForMonth as Mock).mockReturnValue({
       data: [makeIncomeAmountRow(5_000_000, 'COP')],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
 
     const { result } = renderHook(() => useAppShellData('2025-03'));
     expect(result.current.missingTrm).toBe(false);

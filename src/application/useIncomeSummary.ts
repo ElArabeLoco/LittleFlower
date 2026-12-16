@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useIncomesForMonth, useIncomeMonthsForMonth } from '@/infrastructure/powersync/queries/useIncomeQueries';
-import { useExchangeRateForMonth } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
+import { useMonthRate } from './useExchangeRates';
 import type { IncomeRow, IncomeMonthRow, ExchangeRateRow } from '@/infrastructure/powersync/queries/types';
 import { toCOP } from '@/shared/helpers';
 
@@ -11,9 +11,9 @@ export interface IncomeSummary {
   incomes: IncomeRow[];
   /** Lookup: income_id → IncomeMonthRow override for the month. */
   imMap: Map<string, IncomeMonthRow>;
-  /** Exchange rate record for the month (null if none exists). */
+  /** Rate the month uses, possibly from another month of its year (null if the year has none). */
   exchangeRate: ExchangeRateRow | null;
-  /** USD→COP rate value for the month (null if none exists). */
+  /** USD→COP rate value for the month (null if its year has none). */
   trm: number | null;
   /** Total income converted to COP for the month. */
   totalCOP: number;
@@ -30,9 +30,7 @@ export interface IncomeSummary {
 export function useIncomeSummary(month: string): IncomeSummary {
   const { data: incomes = [] } = useIncomesForMonth(month);
   const { data: incomeMonths = [] } = useIncomeMonthsForMonth(month);
-  const { data: rateRows = [] } = useExchangeRateForMonth(month);
-
-  const exchangeRate = rateRows[0] ?? null;
+  const exchangeRate = useMonthRate(month);
   const trm = exchangeRate?.rate ?? null;
   const hasUSDIncome = incomes.some(i => i.currency !== 'COP');
 

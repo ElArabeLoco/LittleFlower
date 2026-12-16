@@ -7,11 +7,11 @@ vi.mock('@/infrastructure/powersync/queries/useIncomeQueries', () => ({
   useIncomeMonthsForMonth: vi.fn(),
 }));
 vi.mock('@/infrastructure/powersync/queries/useExchangeRateQueries', () => ({
-  useExchangeRateForMonth: vi.fn(),
+  useExchangeRatesForRange: vi.fn(),
 }));
 
 import { useIncomesForMonth, useIncomeMonthsForMonth } from '@/infrastructure/powersync/queries/useIncomeQueries';
-import { useExchangeRateForMonth } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
+import { useExchangeRatesForRange } from '@/infrastructure/powersync/queries/useExchangeRateQueries';
 import { useIncomeSummary } from './useIncomeSummary';
 import type { IncomeRow, IncomeMonthRow, ExchangeRateRow } from '@/infrastructure/powersync/queries/types';
 
@@ -61,7 +61,7 @@ describe('useIncomeSummary', () => {
   beforeEach(() => {
     (useIncomesForMonth as Mock).mockReturnValue({ data: [] });
     (useIncomeMonthsForMonth as Mock).mockReturnValue({ data: [] });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
   });
 
   it('returns empty incomes and totalCOP=0 when there is no data', () => {
@@ -104,7 +104,7 @@ describe('useIncomeSummary', () => {
     (useIncomesForMonth as Mock).mockReturnValue({
       data: [makeIncomeRow({ id: 'inc-usd', currency: 'USD', default_amount: usdAmount })],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [makeRateRow(trm)] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [makeRateRow(trm)] });
 
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.totalCOP).toBe(Math.round(usdAmount * trm)); // 4,200,000
@@ -114,7 +114,7 @@ describe('useIncomeSummary', () => {
     (useIncomesForMonth as Mock).mockReturnValue({
       data: [makeIncomeRow({ currency: 'USD', default_amount: 1_000 })],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
 
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.totalCOP).toBe(0);
@@ -145,7 +145,7 @@ describe('useIncomeSummary', () => {
     (useIncomesForMonth as Mock).mockReturnValue({
       data: [makeIncomeRow({ currency: 'USD' })],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
 
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.missingTrm).toBe(true);
@@ -155,7 +155,7 @@ describe('useIncomeSummary', () => {
     (useIncomesForMonth as Mock).mockReturnValue({
       data: [makeIncomeRow({ currency: 'USD' })],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [makeRateRow(4_200)] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [makeRateRow(4_200)] });
 
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.missingTrm).toBe(false);
@@ -165,21 +165,34 @@ describe('useIncomeSummary', () => {
     (useIncomesForMonth as Mock).mockReturnValue({
       data: [makeIncomeRow({ currency: 'COP' })],
     });
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
 
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.missingTrm).toBe(false);
   });
 
   it('exchangeRate is null when no rate rows', () => {
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [] });
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.exchangeRate).toBeNull();
   });
 
   it('trm reflects the rate from the first rate row', () => {
-    (useExchangeRateForMonth as Mock).mockReturnValue({ data: [makeRateRow(4_350)] });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [makeRateRow(4_350)] });
     const { result } = renderHook(() => useIncomeSummary('2025-03'));
     expect(result.current.trm).toBe(4_350);
+  });
+
+  it("uses another month's rate of the same year and reports where it comes from", () => {
+    (useIncomesForMonth as Mock).mockReturnValue({
+      data: [makeIncomeRow({ currency: 'USD', default_amount: 1_000 })],
+    });
+    (useExchangeRatesForRange as Mock).mockReturnValue({ data: [makeRateRow(4_200)] });
+
+    const { result } = renderHook(() => useIncomeSummary('2025-08'));
+    expect(useExchangeRatesForRange).toHaveBeenLastCalledWith('2025-01', '2025-12');
+    expect(result.current.totalCOP).toBe(4_200_000);
+    expect(result.current.missingTrm).toBe(false);
+    expect(result.current.exchangeRate?.month).toBe('2025-03');
   });
 });

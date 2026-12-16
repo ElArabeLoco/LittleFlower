@@ -86,6 +86,7 @@ Application hooks in `src/application/` compose these query hooks with domain ca
 useAppShellData.ts      ← budget table + income metrics for AppShell
 useDashboardData.ts     ← 6-month aggregate data for all dashboard charts
 useIncomeSummary.ts     ← income total with TRM conversion
+useExchangeRates.ts     ← the TRM each month uses, its own or its year's
 useDebtSummary.ts       ← debt balances (management + dashboard variants)
 useMonthViewData.ts     ← all data for MonthViewPage
 useYearViewData.ts      ← all data for YearView (spreadsheet)
@@ -204,7 +205,8 @@ Expenses are an **append-only ledger** — no edits, no deletes in the tradition
 - Expenses always in COP
 - Income, debts and assets can be in USD; budgets and expenses never
 - ExchangeRate has `source: 'manual' | 'fallback'`
-- Fallback cascade: exact month match → most recent prior manual rate → null (excluded + error surfaced)
+- A TRM covers its whole calendar year (`resolveYearRate` in `domain/exchangeRate/yearRate.ts`): own month → closest earlier month of that year → closest later one → null (USD income excluded + warning). Resolved on read, never copied to other months. Screens read it only through `useMonthRate` / `useMonthlyRates`
+- Debts, assets and net worth use the latest recorded TRM instead
 
 ### Column naming
 

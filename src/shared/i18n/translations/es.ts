@@ -198,7 +198,7 @@ export const es = {
         formula: 'Disponible − gastos pagados en efectivo',
       },
       available: {
-        description: 'El dinero que entra al hogar este mes, sumando todos los ingresos activos. Los ingresos en dólares se pasan a pesos con la TRM del mes; si esa TRM no está registrada, no se suman.',
+        description: 'El dinero que entra al hogar este mes, sumando todos los ingresos activos. Los ingresos en dólares se pasan a pesos con la TRM del mes o, si no tiene, con la de otro mes del mismo año. Si el año no tiene ninguna TRM, no se suman.',
         formula: 'Suma de los ingresos del mes, en pesos',
       },
       budgeted: {
@@ -579,6 +579,8 @@ export const es = {
     // TRM section
     trmTitle: 'TRM · USD → COP',
     trmEstimated: 'Estimado',
+    trmInherited: (month: string) => `Usa la TRM de ${month.toLocaleLowerCase()}`,
+    trmYearHint: 'También se usa en los meses de este año que no tengan su propia TRM.',
     noTrm: 'Sin TRM — los ingresos USD no se convierten',
     trmEdit: 'Editar',
     trmEnter: 'Ingresar',
@@ -1085,7 +1087,7 @@ export const es = {
     syncedState: 'Sincronizado',
     syncedDetail: 'Tu pareja ya ve los dos cambios',
     currencyTitle: 'Pesos y dólares',
-    currencyDesc: 'Si alguno gana en dólares, Florecita lo convierte con la TRM que registren cada mes.',
+    currencyDesc: 'Si alguno gana en dólares, Florecita lo convierte con la TRM que registren.',
     usdIncome: 'Ingreso en dólares',
     monthTrm: 'TRM de octubre',
     availableCop: 'Disponible en pesos',
