@@ -6,6 +6,7 @@ import { useNumberFormat } from '@/shared/hooks/useNumberFormat';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/cn';
 import { computeDebtBalance } from '@/domain/debt/Debt';
+import { debtInitialInCOP, isDebtSettled } from '@/application/useDebtSummary';
 import { useDebtMutations } from '@/application/useDebtMutations';
 import type { MemberRef } from '@/domain/member/HouseholdMember';
 import { HolderChips } from '@/features/members/components/HolderChips';
@@ -36,12 +37,10 @@ export function DebtCard({ debt, transactions, householdId, userId, currentMonth
   const { softDeleteDebtTransaction } = useDebtMutations(householdId, userId);
   const [expanded, setExpanded] = useState(false);
 
-  const initialAmountCOP = useMemo(() => {
-    if (debt.currency === 'COP') return debt.initial_amount;
-    const firstCredit = transactions.find(tx => tx.source === 'expense' || tx.original_currency === 'USD');
-    const rate = firstCredit?.exchange_rate ?? currentMonthRate ?? 0;
-    return Math.round(debt.initial_amount * rate);
-  }, [debt, transactions, currentMonthRate]);
+  const initialAmountCOP = useMemo(
+    () => debtInitialInCOP(debt, transactions, currentMonthRate) ?? 0,
+    [debt, transactions, currentMonthRate],
+  );
 
   const balance = useMemo(() =>
     computeDebtBalance(initialAmountCOP, transactions.map(tx => ({ type: tx.type as 'debit' | 'credit', amount: tx.amount }))),
@@ -62,7 +61,7 @@ export function DebtCard({ debt, transactions, householdId, userId, currentMonth
   const nextRow = projection?.rows[0];
 
   const pctPaid = totalBase > 0 ? Math.min(100, Math.max(0, Math.round((totalPaid / totalBase) * 100))) : 0;
-  const isFullyPaid = balance <= 0;
+  const isFullyPaid = isDebtSettled(debt, transactions, currentMonthRate);
 
   return (
     <div className={cn(

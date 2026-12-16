@@ -763,6 +763,8 @@ export const es = {
     totalOwed: 'Total adeudado',
     activeDebts: 'Deudas activas',
     ofTotal: (total: number) => `de ${total} total`,
+    settledSection: (n: number) => `Saldadas (${n})`,
+    allSettled: 'No tienes deudas pendientes',
     noDebts: 'Sin deudas registradas',
     noDebtsHint: 'Registra tus obligaciones financieras con el botón "Nueva deuda"',
     confirmDelete: (name: string) => `¿Eliminar "${name}"? El historial de transacciones se conservará.`,

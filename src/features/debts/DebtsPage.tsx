@@ -1,4 +1,5 @@
-import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, ChevronDown, ChevronRight } from 'lucide-react';
 import { AppNav } from '@/shared/ui/AppNav';
 import { AppHeader } from '@/shared/ui/AppHeader';
 import { Button } from '@/shared/ui/button';
@@ -11,6 +12,7 @@ import { useHouseholdMembers } from '@/application/useHouseholdMembers';
 import { useDebtsData } from './useDebtsData';
 import { DebtFormDialog } from './DebtFormDialog';
 import { DebtCard } from './DebtCard';
+import type { DebtRow } from './types';
 
 export function DebtsPage() {
   const { session } = useAuth();
@@ -19,14 +21,32 @@ export function DebtsPage() {
   const { formatCOP } = useNumberFormat();
   const { t } = useI18n();
 
-  const { debts, txByDebt, currentMonthRate, totalBalance, activeDebts } = useDebtsData();
+  const { debts, txByDebt, currentMonthRate, totalBalance, activeDebts, settledDebts } = useDebtsData();
   const { softDeleteDebt } = useDebtMutations(householdId, userId);
   const holdersByDebt = useHoldersBySubject('debt');
   const { hasMembers } = useHouseholdMembers();
+  const [showSettled, setShowSettled] = useState(false);
 
   async function handleDelete(id: string, name: string) {
     if (!confirm(t.debts.confirmDelete(name))) return;
     await softDeleteDebt(id);
+  }
+
+  function renderCard(debt: DebtRow) {
+    return (
+      <DebtCard
+        key={debt.id}
+        debt={debt}
+        transactions={txByDebt.get(debt.id) ?? []}
+        householdId={householdId}
+        userId={userId}
+        currentMonthRate={currentMonthRate}
+        holders={holdersByDebt.get(debt.id) ?? []}
+        hasMembers={hasMembers}
+        formatCOP={formatCOP}
+        onDelete={handleDelete}
+      />
+    );
   }
 
   return (
@@ -73,22 +93,33 @@ export function DebtsPage() {
           </div>
         )}
 
+        {debts.length > 0 && activeDebts.length === 0 && (
+          <p className="py-8 text-center text-sm font-medium text-[var(--text-secondary)]">{t.debts.allSettled}</p>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          {debts.map(debt => (
-            <DebtCard
-              key={debt.id}
-              debt={debt}
-              transactions={txByDebt.get(debt.id) ?? []}
-              householdId={householdId}
-              userId={userId}
-              currentMonthRate={currentMonthRate}
-              holders={holdersByDebt.get(debt.id) ?? []}
-              hasMembers={hasMembers}
-              formatCOP={formatCOP}
-              onDelete={handleDelete}
-            />
-          ))}
+          {activeDebts.map(renderCard)}
         </div>
+
+        {settledDebts.length > 0 && (
+          <section>
+            <button
+              type="button"
+              className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              aria-expanded={showSettled}
+              aria-controls="settled-debts"
+              onClick={() => setShowSettled(v => !v)}
+            >
+              {showSettled ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              {t.debts.settledSection(settledDebts.length)}
+            </button>
+            {showSettled && (
+              <div id="settled-debts" className="mt-2 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                {settledDebts.map(renderCard)}
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       <AppNav />

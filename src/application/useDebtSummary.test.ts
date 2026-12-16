@@ -201,6 +201,42 @@ describe('useDebtManagementSummary', () => {
   });
 });
 
+describe('settled debts', () => {
+  const setup = (debts: DebtRow[], txs: DebtTransactionRow[], rate: number | null = null) => {
+    (useDebtsQuery as Mock).mockReturnValue({ data: debts });
+    (useDebtTransactionsQuery as Mock).mockReturnValue({ data: txs });
+    (useLatestExchangeRate as Mock).mockReturnValue({ data: rate ? [{ month: '2025-03', rate }] : [] });
+    const { activeDebts, settledDebts, totalBalance } = renderHook(() => useDebtManagementSummary()).result.current;
+    return { active: activeDebts.map(d => d.id), settled: settledDebts.map(d => d.id), totalBalance };
+  };
+  const usdPayment = { original_amount: 1_000, original_currency: 'USD', exchange_rate: 4_000 };
+
+  it('every debt is in exactly one list; the last one settled comes first', () => {
+    const debts = ['open', 'old', 'recent'].map(id => makeDebtRow({ id, initial_amount: 100 }));
+    const txs = [
+      { ...makeTx('debit', 100, 'recent'), date: '2025-05-01' },
+      { ...makeTx('debit', 100, 'old'), date: '2025-01-01' },
+      makeTx('debit', 40, 'open'),
+    ];
+    expect(setup(debts, txs)).toEqual({ active: ['open'], settled: ['recent', 'old'], totalBalance: 60 });
+  });
+
+  it('a later increase opens it again', () => {
+    const txs = [makeTx('credit', 30), makeTx('debit', 100)];
+    expect(setup([makeDebtRow({ initial_amount: 100 })], txs)).toEqual({ active: ['debt-1'], settled: [], totalBalance: 30 });
+  });
+
+  it('a USD debt without any rate is not settled: its balance is unknown', () => {
+    expect(setup([makeDebtRow({ initial_amount: 1_000, currency: 'USD' })], [])).toMatchObject({ active: ['debt-1'], settled: [] });
+  });
+
+  it('a USD debt paid at its own rate stays settled and owes nothing when the rate goes up', () => {
+    const txs = [{ ...makeTx('debit', 4_000_000), ...usdPayment }];
+    expect(setup([makeDebtRow({ initial_amount: 1_000, currency: 'USD' })], txs, 4_200))
+      .toEqual({ active: [], settled: ['debt-1'], totalBalance: 0 });
+  });
+});
+
 describe('useDashboardDebtSummary', () => {
   beforeEach(() => {
     (useDashboardDebtsQuery as Mock).mockReturnValue({ data: [] });

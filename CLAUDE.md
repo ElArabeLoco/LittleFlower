@@ -177,6 +177,11 @@ Asset (1) ──── (N) AssetValuation   ← values written by hand over time
 - Debt balances come from `balanceByDebt` in `useDebtManagementSummary`, so "Deudas" on /net-worth equals "Total adeudado" on /debts.
 - Per member, a record with N holders counts value / N for each (integer split, remainder to the first holders). Records without active holders form the "Sin titular" group, so members + that group always add up to the household.
 
+### Settled debts
+
+- A debt is settled when its balance reaches zero (`isDebtSettled` in `useDebtSummary.ts`). Nothing is stored: an increase or a deleted payment opens it again.
+- Settled debts sit in a collapsed "Saldadas" section on /debts. A USD debt uses the rate of its own payments, so a later TRM change does not reopen it; without any rate it stays active.
+
 ### Dashboard layout
 
 - Each user arranges their own dashboard: one row per user in `dashboard_layouts` (id = user id, JSON `{"v":1,"items":[{"id","width"}]}`). No row = `DEFAULT_LAYOUT`, which reproduces the original rows.
