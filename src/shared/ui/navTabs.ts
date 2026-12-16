@@ -3,14 +3,18 @@
  *
  *   Inicio    → /home
  *   Gráficas  → /dashboard
- *   Gastos    → /month   (Mes · Año switch, plus the month's list of expenses)
+ *   Gastos    → /month or /anual, the view used last (Mes · Año switch, plus the
+ *               month's list of expenses)
  *   Finanzas  → /finances (Patrimonio, Ingresos, Partidas, Deudas, Activos)
  *   Perfil    → /settings (with the household's members)
  */
 
 export type NavTabKey = 'home' | 'dashboard' | 'spending' | 'finances' | 'profile';
 
-export type NavPath = '/home' | '/dashboard' | '/month' | '/finances' | '/settings';
+/** The two views of the Gastos tab. */
+export type SpendingPath = '/month' | '/anual';
+
+export type NavPath = '/home' | '/dashboard' | SpendingPath | '/finances' | '/settings';
 
 export interface NavTabDef {
   key: NavTabKey;
@@ -33,4 +37,12 @@ export function activeNavTab(pathname: string): NavTabKey | null {
   if (pathname === '/settings' || pathname === '/settings/') return 'profile';
   const tab = NAV_TABS.find(({ match }) => match.some(m => pathname === m || pathname.startsWith(m + '/')));
   return tab?.key ?? null;
+}
+
+/** Where this device keeps the Gastos view used last. */
+export const SPENDING_VIEW_STORAGE_KEY = 'lf:spendingView';
+
+/** The Gastos view at `path`, or null when it is any other page. */
+export function spendingPathOf(path: string | null): SpendingPath | null {
+  return path === '/month' || path === '/anual' ? path : null;
 }

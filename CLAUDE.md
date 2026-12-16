@@ -245,7 +245,7 @@ Bottom nav (`shared/ui/navTabs.ts` decides which paths highlight each tab, teste
 |---|---|---|
 | Inicio | `/home` | |
 | Gráficas | `/dashboard` | |
-| Gastos | `/month` | `/anual` (Mes · Año switch in the header, `SpendingViewSwitch`), `/transactions` ("Lista de gastos"), `/budget` (redirects to `/month`) |
+| Gastos | `/month` or `/anual`, the one used last on the device (`lf:spendingView`) | `/anual` (Mes · Año switch in the header, `SpendingViewSwitch`), `/transactions` ("Lista de gastos"), `/budget` (redirects to `/month`) |
 | Finanzas | `/finances` | "Cómo vamos": `/net-worth`; "Plan del hogar": `/income`, `/settings/budgets` ("Partidas"), `/debts`, `/assets` |
 | Perfil | `/settings` | `/members` (linked from the Hogar card) |
 
