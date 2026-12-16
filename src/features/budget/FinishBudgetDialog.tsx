@@ -76,6 +76,9 @@ export function FinishBudgetDialog({ budget, expenseSpan, householdId, userId, t
               {t.budgets.finishHasExpenses(formatMonthLabel(expenseSpan.last, t.months, 'full'))}
             </p>
           )}
+          {budget.carry_from_month && (
+            <p className="text-sm text-[var(--text-secondary)]">{t.carry.finishHint}</p>
+          )}
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{error}</p>}
           <div className="flex gap-2 pt-1">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setOpen(false)}>

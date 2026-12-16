@@ -57,6 +57,7 @@ export function BudgetList({ items, emptyLabel, householdId, userId, debts, onDe
                     : `${t.common.from} ${b.start_month}`} ·
                 </span>{' '}
                 <span>{formatCOP(b.default_amount)}/mes</span>
+                {b.carry_from_month && <>{' '}<span>· {t.carry.listLabel}</span></>}
               </p>
             </div>
             {/* Same slot for each action on every row, so the icons line up as columns. */}
@@ -85,6 +86,8 @@ export function BudgetList({ items, emptyLabel, householdId, userId, debts, onDe
                   default_amount: String(b.default_amount),
                   payment_mode: (b.payment_mode as PaymentMode) ?? 'credit_card',
                   debt_id: b.debt_id ?? '',
+                  carry_from_month: b.carry_from_month,
+                  carries: !!b.carry_from_month,
                 }}
                 onDone={() => {}}
                 trigger={

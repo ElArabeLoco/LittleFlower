@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeCarryOver, carryStartMonth, suggestsCarryOver, type CarryBudget, type MonthFacts } from './carryOver';
+import { computeCarryOver, carryFromMonth, suggestsCarryOver, type CarryBudget, type MonthFacts } from './carryOver';
 
 const energy: CarryBudget = {
   start_month: '2026-01', end_month: null, default_amount: 120, carry_from_month: '2026-10',
@@ -78,10 +78,19 @@ describe('computeCarryOver', () => {
   });
 });
 
-describe('carryStartMonth', () => {
-  it('starts in the current month, or in the first month of a future partida', () => {
-    expect(carryStartMonth('2026-01', '2026-12')).toBe('2026-12');
-    expect(carryStartMonth('2027-02', '2026-12')).toBe('2027-02');
+describe('carryFromMonth', () => {
+  it('turned on, starts in the current month or in the first month of a future partida', () => {
+    expect(carryFromMonth(true, null, '2026-01', '2026-12')).toBe('2026-12');
+    expect(carryFromMonth(true, null, '2027-02', '2026-12')).toBe('2027-02');
+  });
+
+  it('keeps the month it already started in, unless it has not arrived yet', () => {
+    expect(carryFromMonth(true, '2026-10', '2026-01', '2026-12')).toBe('2026-10');
+    expect(carryFromMonth(true, '2027-02', '2026-12', '2026-12')).toBe('2026-12');
+  });
+
+  it('turned off is null', () => {
+    expect(carryFromMonth(false, '2026-10', '2026-01', '2026-12')).toBeNull();
   });
 });
 

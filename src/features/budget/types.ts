@@ -56,4 +56,8 @@ export interface BudgetFormState {
   default_amount: string;
   payment_mode: PaymentMode;
   debt_id: string;
+  /** Saved first month that carries over; null = none. */
+  carry_from_month: string | null;
+  /** What the person chose; null = not yet, the category or linked debt suggests it. */
+  carries: boolean | null;
 }

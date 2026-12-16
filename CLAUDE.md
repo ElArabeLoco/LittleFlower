@@ -87,6 +87,7 @@ useAppShellData.ts      ← budget table + income metrics for AppShell
 useDashboardData.ts     ← 6-month aggregate data for all dashboard charts
 useIncomeSummary.ts     ← income total with TRM conversion
 useExchangeRates.ts     ← the TRM each month uses, its own or its year's
+useCarryOver.ts         ← unpaid amount every partida brings into each month, up to the current one
 useDebtSummary.ts       ← debt balances (management + dashboard variants)
 useMonthViewData.ts     ← all data for MonthViewPage
 useYearViewData.ts      ← all data for YearView (spreadsheet)
@@ -190,6 +191,15 @@ Asset (1) ──── (N) AssetValuation   ← values written by hand over time
 - Any start/end edit must keep the span inside the range. The form checks it, and `PowerSyncBudgetRepository` checks it again (`BudgetExpenseRangeError`) as a backstop for offline races between devices.
 - Finished = `end_month < current month` (ending this month is still active). Finished partidas sit in a collapsed "Finalizadas" section on /settings/budgets and are reopened only through Editar.
 - The year view lists only budgets active in some month of the viewed year.
+
+### Carry-over of unpaid partidas
+
+- `budgets.carry_from_month` (null = the partida starts from zero every month) is the first month whose unpaid amount is added to the next one. Turning it on starts at the current month.
+- The carried amount is **computed on read, never stored** (`domain/budget/carryOver.ts`, loaded by `useCarryOver`): pending = 0 when the month is marked as paid, else `max(0, planned + carried − spent)`; it only reaches months up to the current one (device's local month). Payments settle the oldest month first.
+- Never write `amount + carried` into `budget_months.amount`.
+- It counts in Presupuestado and Balance ideal on every screen (card envelope for dual budgets). The year view keeps it in its own "Sin pagar antes" row, left out of the year total.
+- `ExpenseFormDialog` asks which payment it is when something is overdue: a forgotten one is saved in its own month, one made now in the current month.
+- A finished partida that still owes stays visible with its own amount at zero; its payment is saved in its last active month.
 
 ### Expense rules
 
