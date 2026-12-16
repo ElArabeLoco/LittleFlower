@@ -764,6 +764,8 @@ export const en: Translations = {
     totalOwed: 'Total owed',
     activeDebts: 'Active debts',
     ofTotal: (total: number) => `of ${total} total`,
+    settledSection: (n: number) => `Paid off (${n})`,
+    allSettled: 'You have no outstanding debts',
     noDebts: 'No debts recorded',
     noDebtsHint: 'Record your financial obligations with the "New debt" button',
     confirmDelete: (name: string) => `Delete "${name}"? Transaction history will be preserved.`,

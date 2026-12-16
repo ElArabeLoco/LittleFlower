@@ -14,6 +14,29 @@ import type { DebtRow, DebtTransactionRow } from '@/infrastructure/powersync/que
 
 export type { DebtRow, DebtTransactionRow, DashboardDebtRow, DashboardDebtTxRow };
 
+/**
+ * Initial amount in COP as the debt card shows it: a USD debt uses the rate of
+ * its payments, or the latest one when it has none. null = no rate is known.
+ */
+export function debtInitialInCOP(
+  debt: DebtRow, transactions: DebtTransactionRow[], latestRate: number | null,
+): number | null {
+  if (debt.currency === 'COP') return debt.initial_amount;
+  const converted = transactions.find(tx => tx.source === 'expense' || tx.original_currency === 'USD');
+  const rate = converted?.exchange_rate ?? latestRate;
+  return rate ? Math.round(debt.initial_amount * rate) : null;
+}
+
+function balanceOf(initialCOP: number, transactions: DebtTransactionRow[]): number {
+  return computeDebtBalance(initialCOP, transactions.map(tx => ({ type: tx.type as 'debit' | 'credit', amount: tx.amount })));
+}
+
+/** Nothing left to pay. Derived from the ledger: a new increase opens the debt again. */
+export function isDebtSettled(debt: DebtRow, transactions: DebtTransactionRow[], latestRate: number | null): boolean {
+  const initialCOP = debtInitialInCOP(debt, transactions, latestRate);
+  return initialCOP !== null && balanceOf(initialCOP, transactions) <= 0;
+}
+
 export interface DebtManagementSummary {
   debts: DebtRow[];
   /** Lookup: debt_id → DebtTransactionRow[] (descending date). */
@@ -23,8 +46,10 @@ export interface DebtManagementSummary {
   balanceByDebt: Map<string, number>;
   /** Total outstanding balance across all active debts, converted to COP. */
   totalBalance: number;
-  /** Debts whose current balance is > 0 (still owed). */
+  /** Debts still owed. */
   activeDebts: DebtRow[];
+  /** Fully paid debts, the last one settled first. */
+  settledDebts: DebtRow[];
 }
 
 /**
@@ -55,17 +80,26 @@ export function useDebtManagementSummary(): DebtManagementSummary {
     [currentMonthRate],
   );
 
+  const { activeDebts, settledDebts } = useMemo(() => {
+    const active: DebtRow[] = [];
+    const settled: DebtRow[] = [];
+    for (const debt of debts) {
+      (isDebtSettled(debt, txByDebt.get(debt.id) ?? [], currentMonthRate) ? settled : active).push(debt);
+    }
+    const lastMove = (debt: DebtRow) => txByDebt.get(debt.id)?.[0]?.date ?? '';
+    settled.sort((a, b) => lastMove(b).localeCompare(lastMove(a)));
+    return { activeDebts: active, settledDebts: settled };
+  }, [debts, txByDebt, currentMonthRate]);
+
   const balanceByDebt = useMemo(() => {
     const map = new Map<string, number>();
     for (const debt of debts) {
-      const txs = txByDebt.get(debt.id) ?? [];
-      map.set(debt.id, computeDebtBalance(
-        getInitialCOP(debt),
-        txs.map(tx => ({ type: tx.type as 'debit' | 'credit', amount: tx.amount })),
-      ));
+      map.set(debt.id, balanceOf(getInitialCOP(debt), txByDebt.get(debt.id) ?? []));
     }
+    // A settled USD debt owes nothing, whatever the rate does afterwards
+    for (const debt of settledDebts) map.set(debt.id, Math.min(0, map.get(debt.id) ?? 0));
     return map;
-  }, [debts, txByDebt, getInitialCOP]);
+  }, [debts, settledDebts, txByDebt, getInitialCOP]);
 
   const totalBalance = useMemo(() => {
     let sum = 0;
@@ -73,12 +107,7 @@ export function useDebtManagementSummary(): DebtManagementSummary {
     return sum;
   }, [balanceByDebt]);
 
-  const activeDebts = useMemo(
-    () => debts.filter(debt => (balanceByDebt.get(debt.id) ?? 0) > 0),
-    [debts, balanceByDebt],
-  );
-
-  return { debts, txByDebt, currentMonthRate, balanceByDebt, totalBalance, activeDebts };
+  return { debts, txByDebt, currentMonthRate, balanceByDebt, totalBalance, activeDebts, settledDebts };
 }
 
 // ---------------------------------------------------------------------------
