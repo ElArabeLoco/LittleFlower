@@ -9,6 +9,7 @@ import {
 } from '@/application/yearViewLens';
 import type { BudgetRow } from '@/application/useYearViewData';
 import type { BudgetMonthRow } from '@/infrastructure/powersync/queries/types';
+import type { CarryOverMap } from '@/domain/budget/carryOver';
 import { BudgetCell, type BudgetCellHandle } from './BudgetCell';
 
 const NAME_COL = 'w-[8.5rem] min-w-[8.5rem] sm:w-60 sm:min-w-60 max-w-[8.5rem] sm:max-w-60';
@@ -32,6 +33,7 @@ interface BudgetTableSectionProps {
   currentMonth: string;
   bmMap: Map<string, BudgetMonthRow>;
   expenseMap: Map<string, number>;
+  carried: CarryOverMap;
   getCellRef: (globalBudgetIdx: number, monthIdx: number) => React.RefObject<BudgetCellHandle | null>;
   onCellTabNext: (globalBudgetIdx: number, monthIdx: number) => void;
   onCellTabPrev: (globalBudgetIdx: number, monthIdx: number) => void;
@@ -59,7 +61,7 @@ function TotalValue({ value, lens }: { value: number | null; lens: YearLens }) {
 
 export function BudgetTableSection({
   groupId, label, collapsed, onToggle, lens, selection,
-  budgets, startIdx, months, currentMonth, bmMap, expenseMap, getCellRef,
+  budgets, startIdx, months, currentMonth, bmMap, expenseMap, carried, getCellRef,
   onCellTabNext, onCellTabPrev, onCellEnterDown,
   onCellContextMenu, onCellForwardRequest, onCellSave, onOpenExpenses,
 }: BudgetTableSectionProps) {
@@ -139,6 +141,7 @@ export function BudgetTableSection({
                   budgetMonthId={bm?.id ?? null}
                   month={month}
                   amount={plannedAmount(budget, bm)}
+                  carriedAmount={carried.get(`${budget.id}|${month}`)?.total ?? 0}
                   spentAmount={spentAmount}
                   lens={lens}
                   value={rowValues[bIdx][mIdx]}

@@ -528,6 +528,20 @@ export const es = {
   },
 
   // ---------------------------------------------------------------------------
+  // Carry over: unpaid partidas that add up to the next month
+  // ---------------------------------------------------------------------------
+  carry: {
+    monthsSince: (n: number, month: string) => `${n} meses, desde ${month}`,
+    includes: (amount: string, months: string) => `Incluye ${amount} de ${months}`,
+    includesEarlier: (amount: string) => `El presupuestado incluye ${amount} sin pagar de meses anteriores`,
+    overdue: (months: string) => `Vencida: ${months}`,
+    movedOn: (amount: string, month: string) => `Sin pagar: ${amount} pasaron a ${month}`,
+    finished: 'Partida finalizada',
+    yearRow: 'Sin pagar antes',
+    yearRowHint: 'Lo que cada mes recibe sin pagar de los anteriores. No entra en el total del año, para no contar dos veces la misma cuota.',
+  },
+
+  // ---------------------------------------------------------------------------
   // Expenses
   // ---------------------------------------------------------------------------
   expenses: {

@@ -529,6 +529,20 @@ export const en: Translations = {
   },
 
   // ---------------------------------------------------------------------------
+  // Carry over: unpaid partidas that add up to the next month
+  // ---------------------------------------------------------------------------
+  carry: {
+    monthsSince: (n: number, month: string) => `${n} months, since ${month}`,
+    includes: (amount: string, months: string) => `Includes ${amount} from ${months}`,
+    includesEarlier: (amount: string) => `Budgeted includes ${amount} unpaid from earlier months`,
+    overdue: (months: string) => `Overdue: ${months}`,
+    movedOn: (amount: string, month: string) => `Unpaid: ${amount} moved to ${month}`,
+    finished: 'Finished item',
+    yearRow: 'Unpaid before',
+    yearRowHint: 'What each month receives unpaid from earlier ones. Left out of the year total so the same installment is not counted twice.',
+  },
+
+  // ---------------------------------------------------------------------------
   // Expenses
   // ---------------------------------------------------------------------------
   expenses: {

@@ -32,7 +32,7 @@ export interface MonthFacts {
   isExecuted: boolean;
 }
 
-interface MonthRecord {
+export interface MonthRecord {
   month: string;
   /** Amount planned for that month. */
   planned: number;
@@ -53,6 +53,9 @@ export interface CarryOver {
   /** The partida's last active month before this one; where a finished partida is settled. */
   lastMonth: MonthRecord;
 }
+
+/** `${budgetId}|${month}` → amount carried into that month. Nothing carried = no entry. */
+export type CarryOverMap = Map<string, CarryOver>;
 
 /**
  * Amount carried into each month, up to `currentMonth`. Months that receive
@@ -94,6 +97,37 @@ function settleOldestFirst(items: CarriedItem[], spent: number): CarriedItem[] {
       return { ...item, amount: item.amount - paid };
     })
     .filter(item => item.amount > 0);
+}
+
+/**
+ * Partidas to show in a month: the active ones, plus the finished ones that
+ * still owe something. Those plan nothing new, so their own amount is zero.
+ */
+export function budgetsOfMonth<T extends { id: string } & Pick<CarryBudget, 'start_month' | 'end_month' | 'default_amount'>>(
+  budgets: T[], month: string, carried: CarryOverMap,
+): T[] {
+  return budgets.flatMap(b => {
+    if (b.start_month > month) return [];
+    if (b.end_month == null || b.end_month >= month) return [b];
+    return carried.has(`${b.id}|${month}`) ? [{ ...b, default_amount: 0 }] : [];
+  });
+}
+
+/** What a month left unpaid that moved on to the next one; 0 when it was settled in time. */
+export function movedToNextMonth(budgetId: string, month: string, carried: CarryOverMap): number {
+  return carried.get(`${budgetId}|${nextMonth(month)}`)?.items.find(i => i.month === month)?.amount ?? 0;
+}
+
+/**
+ * Where "mark as paid" is saved: the month itself, or the last active month of
+ * a finished partida, which cannot hold anything after its end.
+ */
+export function settlementMonth(
+  budget: Pick<CarryBudget, 'end_month'>,
+  own: MonthRecord,
+  carry: CarryOver | null,
+): MonthRecord {
+  return carry && budget.end_month !== null && budget.end_month < own.month ? carry.lastMonth : own;
 }
 
 /** First month that carries when the rule is turned on: never an already closed one. */

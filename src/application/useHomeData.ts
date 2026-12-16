@@ -38,6 +38,7 @@ export function useHomeData(month: string, userId: string): HomeData {
     creditCardBudgets,
     cashBudgets,
     bmMap,
+    carried,
     activeIncomes,
     trm,
     trmMonth,
@@ -61,8 +62,8 @@ export function useHomeData(month: string, userId: string): HomeData {
   );
 
   const budgets = useMemo(
-    () => listMonthBudgets(creditCardBudgets, cashBudgets, bmMap, month),
-    [creditCardBudgets, cashBudgets, bmMap, month],
+    () => listMonthBudgets(creditCardBudgets, cashBudgets, bmMap, month, carried),
+    [creditCardBudgets, cashBudgets, bmMap, month, carried],
   );
 
   return {

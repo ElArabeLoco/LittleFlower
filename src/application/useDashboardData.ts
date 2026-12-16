@@ -12,6 +12,8 @@ import { useExpenseSumsForMonths, useExpenseSumsByModeForRange } from '@/infrast
 import { useActiveIncomes, useIncomeMonthsForMonths } from '@/infrastructure/powersync/queries/useIncomeQueries';
 import { useMonthlyRates } from './useExchangeRates';
 import { cashEnvelope } from './cashEnvelope';
+import { useCarryOver } from './useCarryOver';
+import { budgetsOfMonth, type CarryOverMap } from '@/domain/budget/carryOver';
 
 
 // ---------------------------------------------------------------------------
@@ -46,8 +48,12 @@ export interface DashboardData {
   bmIdMap: Map<string, { id: string; budget_id: string; month: string; amount: number; is_executed: number }>;
   /** Lookup: budget_month_id → total expenses */
   expenseByBmId: Map<string, number>;
-  /** Lookup: `${budgetId}|${month}` → overridden amount */
+  /**
+   * Lookup: `${budgetId}|${month}` → everything due that month (its own amount plus
+   * what it carries unpaid); no entry = the budget's default amount.
+   */
   budgetAmountMap: Map<string, number>;
+  carried: CarryOverMap;
 }
 
 // ---------------------------------------------------------------------------
@@ -69,6 +75,7 @@ export function useDashboardData(selectedMonth: string): DashboardData {
   const { data: incomes = [] } = useActiveIncomes();
   const { data: incomeMonths = [] } = useIncomeMonthsForMonths(last6);
   const trmMap = useMonthlyRates(last6);
+  const carried = useCarryOver(budgets);
 
   // Build lookup maps once per data change
 
@@ -87,8 +94,15 @@ export function useDashboardData(selectedMonth: string): DashboardData {
   const budgetAmountMap = useMemo(() => {
     const m = new Map<string, number>();
     for (const bm of budgetMonths) m.set(`${bm.budget_id}|${bm.month}`, bm.amount);
+    for (const month of last6) {
+      for (const b of budgetsOfMonth(budgets, month, carried)) {
+        const key = `${b.id}|${month}`;
+        const carry = carried.get(key);
+        if (carry) m.set(key, (m.get(key) ?? b.default_amount) + carry.total);
+      }
+    }
     return m;
-  }, [budgetMonths]);
+  }, [budgetMonths, budgets, last6, carried]);
 
   /** month → (budget_month_id → cash-paid total) */
   const cashSpentByMonth = useMemo(() => {
@@ -125,9 +139,7 @@ export function useDashboardData(selectedMonth: string): DashboardData {
       }
 
       // Same cash envelope as the month view and Home, so the three screens agree.
-      const activeBudgets = budgets.filter(
-        b => b.start_month <= month && (b.end_month == null || b.end_month >= month),
-      );
+      const activeBudgets = budgetsOfMonth(budgets, month, carried);
       const budgetMonthByBudgetId = new Map<string, { id: string; amount: number }>();
       for (const b of activeBudgets) {
         const bmRow = bmIdMap.get(`${b.id}|${month}`);
@@ -137,6 +149,7 @@ export function useDashboardData(selectedMonth: string): DashboardData {
         budgets: activeBudgets,
         budgetMonthByBudgetId,
         cashSpentByBudgetMonthId: cashSpentByMonth.get(month) ?? new Map(),
+        carriedByBudgetId: new Map(activeBudgets.map(b => [b.id, carried.get(`${b.id}|${month}`)?.total ?? 0])),
       });
 
       const balance = available - budgeted;
@@ -145,7 +158,7 @@ export function useDashboardData(selectedMonth: string): DashboardData {
 
       return { month, label: month, available, budgeted, spent, balance, realBalance, pending };
     });
-  }, [last6, budgets, incomes, bmIdMap, cashSpentByMonth, imMap, trmMap]);
+  }, [last6, budgets, incomes, bmIdMap, cashSpentByMonth, imMap, trmMap, carried]);
 
   return useMemo(() => ({
     monthlyData,
@@ -155,5 +168,6 @@ export function useDashboardData(selectedMonth: string): DashboardData {
     bmIdMap,
     expenseByBmId,
     budgetAmountMap,
-  }), [monthlyData, selectedMonth, last6, budgets, bmIdMap, expenseByBmId, budgetAmountMap]);
+    carried,
+  }), [monthlyData, selectedMonth, last6, budgets, bmIdMap, expenseByBmId, budgetAmountMap, carried]);
 }

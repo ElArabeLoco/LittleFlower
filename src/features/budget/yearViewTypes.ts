@@ -6,6 +6,8 @@ export interface CellContextData {
   budgetMonthId: string | null;
   month: string;
   amount: number;
+  /** Unpaid from earlier months, due together with `amount`. */
+  carriedAmount: number;
   spentAmount: number;
   isExecuted: boolean;
   /** month < currentMonth */

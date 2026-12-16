@@ -13,6 +13,7 @@ describe('cashEnvelope (the month view BalanceCard definition)', () => {
       budgets,
       budgetMonthByBudgetId: new Map([['arriendo', { id: 'bm-a', amount: 2_100_000 }]]),
       cashSpentByBudgetMonthId: new Map(),
+      carriedByBudgetId: new Map(),
     });
 
     expect(result.budgeted).toBe(2_100_000);
@@ -31,6 +32,7 @@ describe('cashEnvelope (the month view BalanceCard definition)', () => {
         ['bm-m', 300_000],
         ['bm-n', 40_000],
       ]),
+      carriedByBudgetId: new Map(),
     });
 
     expect(result.executed).toBe(2_300_000);
@@ -44,6 +46,7 @@ describe('cashEnvelope (the month view BalanceCard definition)', () => {
         ['bm-n', 40_000],
         ['bm-from-an-ended-budget', 15_000],
       ]),
+      carriedByBudgetId: new Map(),
     });
 
     expect(result.realSpent).toBe(55_000);

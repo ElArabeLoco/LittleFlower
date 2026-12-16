@@ -80,7 +80,7 @@ export function YearViewV2() {
 
   const {
     budgets, bmMap, expenseMap,
-    availableMap, cashMetricsMap, cashExpenseByMonth,
+    availableMap, cashMetricsMap, cashExpenseByMonth, carried, carriedCashByMonth,
   } = useYearViewData(year, months);
 
   // Sheet groups: dual budgets get their own group instead of repeating in card and cash.
@@ -119,9 +119,16 @@ export function YearViewV2() {
     const income = months.map(m => availableMap.get(m) ?? 0);
     const cashPlanned = months.map(m => cashMetricsMap.get(m)?.budgeted ?? 0);
     const cashSpent = months.map(m => (known(m) ? (cashExpenseByMonth.get(m) ?? 0) : null));
-    const idealBalance = months.map((_, i) => income[i] - cashPlanned[i]);
+    const unpaidBefore = months.map(m => carriedCashByMonth.get(m) ?? 0);
+    const idealBalance = months.map((_, i) => income[i] - cashPlanned[i] - unpaidBefore[i]);
+    // Over a whole year each installment counts once: the carried amounts stay out.
+    const idealYear = sumKnown(income.map((v, i) => v - cashPlanned[i]));
     const realBalance = months.map((m, i) => (known(m) ? income[i] - (cashSpent[i] ?? 0) : null));
-    const row = (label: string, values: Array<number | null>, tone: Tone) => ({ label, values, tone });
+    const row = (label: string, values: Array<number | null>, tone: Tone, total = sumKnown(values), hint?: string) =>
+      ({ label, values, tone, total, hint });
+    const unpaidRow = unpaidBefore.some(v => v > 0)
+      ? [row(t.carry.yearRow, unpaidBefore, 'neutral', null, t.carry.yearRowHint)]
+      : [];
     if (lens === 'spent') {
       return [
         row(t.yearView.incomeRow, income, 'neutral'),
@@ -132,17 +139,19 @@ export function YearViewV2() {
     if (lens === 'diff') {
       return [
         row(t.yearView.incomeRow, income, 'neutral'),
-        row(t.yearView.realBalanceRow, idealBalance, 'balance'),
+        ...unpaidRow,
+        row(t.yearView.realBalanceRow, idealBalance, 'balance', idealYear),
         row(t.yearView.trueRealBalanceRow, realBalance, 'balance'),
       ];
     }
     return [
       row(t.yearView.incomeRow, income, 'neutral'),
       row(t.yearView.cashExpensesRow, cashPlanned, 'neutral'),
-      row(t.yearView.realBalanceRow, idealBalance, 'balance'),
+      ...unpaidRow,
+      row(t.yearView.realBalanceRow, idealBalance, 'balance', idealYear),
       row(t.yearView.trueRealBalanceRow, realBalance, 'balance'),
     ];
-  }, [lens, months, currentIdx, availableMap, cashMetricsMap, cashExpenseByMonth, t]);
+  }, [lens, months, currentIdx, availableMap, cashMetricsMap, cashExpenseByMonth, carriedCashByMonth, t]);
 
   const cellHandleRefs = useRef<Map<string, React.RefObject<BudgetCellHandle | null>>>(new Map());
   const activeEditRef  = useRef<React.RefObject<BudgetCellHandle | null> | null>(null);
@@ -186,11 +195,12 @@ export function YearViewV2() {
       monthLabel: new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2000, activeSel.fc, 1)),
       started: hasStarted(budget, month),
       planned: plannedAmount(budget, bm),
+      carried: carried.get(`${budget.id}|${month}`)?.total ?? 0,
       spent: bm ? (expenseMap.get(bm.id) ?? 0) : 0,
       executed: bm?.is_executed === 1,
       when: month < currentMonth ? 'past' : month === currentMonth ? 'current' : 'future',
     };
-  }, [activeSel, allVisibleBudgets, months, bmMap, expenseMap, currentMonth, locale]);
+  }, [activeSel, allVisibleBudgets, months, bmMap, expenseMap, carried, currentMonth, locale]);
 
   const statusRange: StatusRange | null = useMemo(
     () => (activeSel && !isSingleCell(activeSel) ? summarizeSelection(valueMatrix, activeSel) : null),
@@ -361,6 +371,7 @@ export function YearViewV2() {
         budgetMonthId: data.budgetMonthId,
         month: data.month,
         amount: data.amount,
+        carriedAmount: data.carriedAmount,
         spentAmount: data.spentAmount,
         debtId: data.debtId,
         paidWithCreditCard: data.paymentMode !== 'cash',
@@ -551,6 +562,7 @@ export function YearViewV2() {
                 currentMonth={currentMonth}
                 bmMap={bmMap}
                 expenseMap={expenseMap}
+                carried={carried}
                 getCellRef={getCellRef}
                 onCellTabNext={onCellTabNext}
                 onCellTabPrev={onCellTabPrev}
@@ -584,11 +596,11 @@ export function YearViewV2() {
             {footerRows.map((fr, i) => {
               const bottom = (footerRows.length - 1 - i) * 36;
               const base = 'sticky h-9 border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[13px] tabular-nums';
-              const total = sumKnown(fr.values);
               return (
                 <tr key={fr.label}>
                   <th
                     scope="row"
+                    title={fr.hint}
                     style={{ bottom }}
                     className={cn(
                       base, 'left-0 z-30 w-[8.5rem] min-w-[8.5rem] sm:w-60 sm:min-w-60 border-r border-[var(--border-medium)] px-3 text-left font-semibold whitespace-nowrap',
@@ -597,7 +609,7 @@ export function YearViewV2() {
                   >
                     {fr.label}
                   </th>
-                  {[...fr.values, total].map((v, c) => (
+                  {[...fr.values, fr.total].map((v, c) => (
                     <td
                       key={c}
                       style={{ bottom }}

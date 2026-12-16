@@ -9,6 +9,8 @@ interface BalanceCardProps {
   totalBudgeted: number;
   totalSpent: number;
   totalRealSpent: number;
+  /** Part of `totalBudgeted` that comes unpaid from earlier months. */
+  carriedAmount: number;
   hasMissingTrm: boolean;
 }
 
@@ -22,7 +24,7 @@ function inkFor(value: number) {
  * (same column gap), so on wide screens "Balance real" lines up with the
  * third stat and the card reads as one ruled ledger page.
  */
-export function BalanceCard({ available, totalBudgeted, totalSpent, totalRealSpent, hasMissingTrm }: BalanceCardProps) {
+export function BalanceCard({ available, totalBudgeted, totalSpent, totalRealSpent, carriedAmount, hasMissingTrm }: BalanceCardProps) {
   const { t } = useI18n();
   const { formatCOP } = useNumberFormat();
   const balance = available - totalBudgeted;
@@ -68,6 +70,12 @@ export function BalanceCard({ available, totalBudgeted, totalSpent, totalRealSpe
         <p className="mt-5 flex items-start gap-2 rounded-[10px] bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" className="mt-px shrink-0" />
           {t.monthView.usdExcludedNoTrm}
+        </p>
+      )}
+
+      {carriedAmount > 0 && (
+        <p className="mt-5 text-[13px] leading-snug text-[var(--text-secondary)]">
+          {t.carry.includesEarlier(formatCOP(carriedAmount))}
         </p>
       )}
 

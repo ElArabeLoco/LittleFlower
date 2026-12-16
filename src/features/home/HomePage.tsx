@@ -61,10 +61,11 @@ export function HomePage() {
     setBusyId(item.id);
     setMutationError(null);
     try {
-      if (item.budgetMonth) {
-        await updateBudgetMonthExecution(item.budgetMonth.id, true);
+      const target = item.settlement;
+      if (target.budgetMonthId) {
+        await updateBudgetMonthExecution(target.budgetMonthId, true);
       } else {
-        await upsertBudgetMonth({ budget_id: item.id, month, amount: item.amount, is_executed: true });
+        await upsertBudgetMonth({ budget_id: item.id, month: target.month, amount: target.planned, is_executed: true });
       }
     } catch (err) {
       console.error('[HomePage] handleMarkExecuted failed:', err);

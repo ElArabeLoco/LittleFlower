@@ -4,6 +4,7 @@ import { useI18n } from '@/shared/i18n/useI18n';
 import { AbbreviatedAmount } from '@/shared/ui/AbbreviatedAmount';
 import { cn } from '@/shared/ui/cn';
 import type { BudgetRow, BudgetMonthRow } from '@/application/useMonthViewData';
+import { movedToNextMonth, type CarryOverMap } from '@/domain/budget/carryOver';
 import { BudgetCard } from './BudgetCard';
 import { MiniProgressBar } from './MiniProgressBar';
 
@@ -11,6 +12,7 @@ interface BudgetCardListProps {
   budgets: BudgetRow[];
   bmMap: Map<string, BudgetMonthRow>;
   expenseMap: Map<string, number>;
+  carried: CarryOverMap;
   month: string;
   householdId: string;
   userId: string;
@@ -22,7 +24,7 @@ interface BudgetCardListProps {
 }
 
 export function BudgetCardList({
-  budgets, bmMap, expenseMap, month, householdId, userId,
+  budgets, bmMap, expenseMap, carried, month, householdId, userId,
   sortKey, filterText, pendingLabel, executedLabel, onToggleExecution,
 }: BudgetCardListProps) {
   const showDividers = sortKey === 'pending-desc';
@@ -43,6 +45,8 @@ export function BudgetCardList({
         budget={b}
         bm={bm}
         spentAmount={spent}
+        carry={carried.get(`${b.id}|${month}`) ?? null}
+        movedOn={movedToNextMonth(b.id, month, carried)}
         month={month}
         householdId={householdId}
         userId={userId}
@@ -83,6 +87,7 @@ interface GroupSectionProps {
   budgets: BudgetRow[];
   bmMap: Map<string, BudgetMonthRow>;
   expenseMap: Map<string, number>;
+  carried: CarryOverMap;
   month: string;
   householdId: string;
   userId: string;
@@ -94,7 +99,7 @@ interface GroupSectionProps {
 }
 
 export function GroupSection({
-  label, icon, accent, budgets, bmMap, expenseMap,
+  label, icon, accent, budgets, bmMap, expenseMap, carried,
   month, householdId, userId, totalBudgeted, totalSpent,
   sortKey, filterText, onToggleExecution,
 }: GroupSectionProps) {
@@ -170,6 +175,7 @@ export function GroupSection({
           budgets={budgets}
           bmMap={bmMap}
           expenseMap={expenseMap}
+          carried={carried}
           month={month}
           householdId={householdId}
           userId={userId}

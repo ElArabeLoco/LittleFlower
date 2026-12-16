@@ -15,6 +15,7 @@
 import { useMemo, useState } from 'react';
 import { useI18n } from '@/shared/i18n/useI18n';
 import { CATEGORY_MAP } from '@/domain/budget/categories';
+import { budgetsOfMonth } from '@/domain/budget/carryOver';
 import { AbbreviatedAmount } from '@/shared/ui/AbbreviatedAmount';
 import { cn } from '@/shared/ui/cn';
 import { ChartCard } from './shared';
@@ -22,7 +23,7 @@ import { useMonthlyData } from './useMonthlyData';
 
 export function PendingPaymentsChart() {
   const { t } = useI18n();
-  const { budgets, bmIdMap, budgetAmountMap, expenseByBmId, currentMonth } = useMonthlyData();
+  const { budgets, bmIdMap, budgetAmountMap, expenseByBmId, currentMonth, carried } = useMonthlyData();
 
   // ids of items the user has manually toggled off (excluded from total)
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -36,12 +37,7 @@ export function PendingPaymentsChart() {
 
   // Build the pending list: only items not yet marked as executed
   const items = useMemo(() => {
-    return budgets
-      .filter(b => {
-        if (b.start_month > currentMonth) return false;
-        if (b.end_month && b.end_month < currentMonth) return false;
-        return true;
-      })
+    return budgetsOfMonth(budgets, currentMonth, carried)
       .map(b => {
         const bmRow  = bmIdMap.get(`${b.id}|${currentMonth}`);
         const amount = budgetAmountMap.get(`${b.id}|${currentMonth}`) ?? b.default_amount;
@@ -61,7 +57,7 @@ export function PendingPaymentsChart() {
       // exclude items already marked as paid (is_executed = 1)
       .filter(item => !item.isExecuted && item.pending > 0)
       .sort((a, b) => b.pending - a.pending);
-  }, [budgets, bmIdMap, budgetAmountMap, expenseByBmId, currentMonth]);
+  }, [budgets, bmIdMap, budgetAmountMap, expenseByBmId, currentMonth, carried]);
 
   // Running total counts only toggled-in items
   const activeTotal = useMemo(

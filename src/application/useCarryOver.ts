@@ -8,13 +8,8 @@ import { useMemo } from 'react';
 import { useBudgetMonthsForRange } from '@/infrastructure/powersync/queries/useBudgetQueries';
 import { useExpenseSumsByModeForRange } from '@/infrastructure/powersync/queries/useExpenseQueries';
 import type { BudgetRow } from '@/infrastructure/powersync/queries/types';
-import { computeCarryOver, type CarryOver, type MonthFacts } from '@/domain/budget/carryOver';
-import { getCurrentMonth, nextMonth } from '@/shared/helpers';
-
-export type { CarryOver, CarriedItem } from '@/domain/budget/carryOver';
-
-/** `${budgetId}|${month}` → amount carried into that month. Nothing carried = no entry. */
-export type CarryOverMap = Map<string, CarryOver>;
+import { computeCarryOver, type CarryOverMap, type MonthFacts } from '@/domain/budget/carryOver';
+import { getCurrentMonth } from '@/shared/helpers';
 
 export function useCarryOver(budgets: BudgetRow[]): CarryOverMap {
   const currentMonth = getCurrentMonth();
@@ -43,23 +38,4 @@ export function useCarryOver(budgets: BudgetRow[]): CarryOverMap {
     }
     return carried;
   }, [budgets, budgetMonths, expenseSums, from, currentMonth]);
-}
-
-/**
- * Partidas to show in a month: the active ones, plus the finished ones that
- * still owe something. Those plan nothing new, so their own amount is zero.
- */
-export function budgetsOfMonth<T extends Pick<BudgetRow, 'id' | 'start_month' | 'end_month' | 'default_amount'>>(
-  budgets: T[], month: string, carried: CarryOverMap,
-): T[] {
-  return budgets.flatMap(b => {
-    if (b.start_month > month) return [];
-    if (b.end_month == null || b.end_month >= month) return [b];
-    return carried.has(`${b.id}|${month}`) ? [{ ...b, default_amount: 0 }] : [];
-  });
-}
-
-/** What a month left unpaid that moved on to the next one; 0 when it was settled in time. */
-export function movedToNextMonth(budgetId: string, month: string, carried: CarryOverMap): number {
-  return carried.get(`${budgetId}|${nextMonth(month)}`)?.items.find(i => i.month === month)?.amount ?? 0;
 }

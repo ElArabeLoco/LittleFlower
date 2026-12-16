@@ -6,6 +6,8 @@ import { useIncomesForMonth, useIncomeMonthsForMonth } from '@/infrastructure/po
 import type { BudgetRow, BudgetMonthRow, IncomeRow, IncomeMonthRow } from '@/infrastructure/powersync/queries/types';
 import { cashEnvelope } from './cashEnvelope';
 import { useMonthRate } from './useExchangeRates';
+import { useCarryOver } from './useCarryOver';
+import { budgetsOfMonth, type CarryOverMap } from '@/domain/budget/carryOver';
 
 export type { BudgetRow, BudgetMonthRow, IncomeRow, IncomeMonthRow };
 
@@ -40,6 +42,8 @@ export interface MonthViewData {
   totalAvailable: number;
   /** True when USD incomes exist but no TRM is set for the month. */
   hasMissingTrm: boolean;
+  /** `${budgetId}|${month}` → unpaid amount carried into that month (see useCarryOver). */
+  carried: CarryOverMap;
   /** Aggregated totals for credit card budgets. */
   ccTotals: GroupTotals;
   /** Cash envelope totals (see cashEnvelope): budgeted cash, executed cash. */
@@ -92,10 +96,10 @@ export function useMonthViewData(month: string): MonthViewData {
   }, [incomeMonths]);
 
   // Active budgets for the month
-  const activeForMonth = useMemo(
-    () => budgets.filter(b => b.start_month <= month && (b.end_month == null || b.end_month >= month)),
-    [budgets, month],
-  );
+  const carried = useCarryOver(budgets);
+
+  // Finished budgets that still owe something stay listed until they are settled
+  const activeForMonth = useMemo(() => budgetsOfMonth(budgets, month, carried), [budgets, month, carried]);
 
   // Dual-mode budgets appear in BOTH groups
   const creditCardBudgets = useMemo(
@@ -133,25 +137,27 @@ export function useMonthViewData(month: string): MonthViewData {
       for (const b of group) {
         const bm = bmMap.get(`${b.id}|${month}`);
         if (isCC || b.payment_mode !== 'both') {
-          budgeted += bm?.amount ?? b.default_amount;
+          budgeted += (bm?.amount ?? b.default_amount) + (carried.get(`${b.id}|${month}`)?.total ?? 0);
         }
         spent += bm ? (modeMap.get(bm.id) ?? 0) : 0;
       }
       return { budgeted, spent };
     },
-    [bmMap, ccExpenseMap, cashExpenseMap, month],
+    [bmMap, ccExpenseMap, cashExpenseMap, carried, month],
   );
 
   const ccTotals = useMemo(() => calcGroupTotals(creditCardBudgets, true), [creditCardBudgets, calcGroupTotals]);
   // Shared with the dashboard and Home so the three screens show the same figures.
   const cashEnvelopeTotals = useMemo(() => {
     const budgetMonthByBudgetId = new Map<string, BudgetMonthRow>();
+    const carriedByBudgetId = new Map<string, number>();
     for (const b of cashBudgets) {
+      carriedByBudgetId.set(b.id, carried.get(`${b.id}|${month}`)?.total ?? 0);
       const bm = bmMap.get(`${b.id}|${month}`);
       if (bm) budgetMonthByBudgetId.set(b.id, bm);
     }
-    return cashEnvelope({ budgets: cashBudgets, budgetMonthByBudgetId, cashSpentByBudgetMonthId: cashExpenseMap });
-  }, [cashBudgets, bmMap, cashExpenseMap, month]);
+    return cashEnvelope({ budgets: cashBudgets, budgetMonthByBudgetId, cashSpentByBudgetMonthId: cashExpenseMap, carriedByBudgetId });
+  }, [cashBudgets, bmMap, cashExpenseMap, carried, month]);
   const cashTotals = useMemo<GroupTotals>(
     () => ({ budgeted: cashEnvelopeTotals.budgeted, spent: cashEnvelopeTotals.executed }),
     [cashEnvelopeTotals],
@@ -171,6 +177,7 @@ export function useMonthViewData(month: string): MonthViewData {
     trmMonth: exchangeRate?.month ?? null,
     totalAvailable,
     hasMissingTrm,
+    carried,
     ccTotals,
     cashTotals,
     cashRealSpent: cashEnvelopeTotals.realSpent,
