@@ -8,6 +8,7 @@ import { Label } from '@/shared/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { cn } from '@/shared/ui/cn';
+import { getCurrentMonth } from '@/shared/helpers';
 import { CATEGORIES } from '@/domain/budget/categories';
 import type { PaymentMode } from '@/domain/budget/Budget';
 import { rangeViolation } from '@/domain/budget/budgetLifecycle';
@@ -18,7 +19,7 @@ const defaultForm = (): BudgetFormState => ({
   name: '',
   description: '',
   category_id: 'other',
-  start_month: new Date().toISOString().slice(0, 7),
+  start_month: getCurrentMonth(),
   end_month: '',
   default_amount: '0',
   payment_mode: 'credit_card',
