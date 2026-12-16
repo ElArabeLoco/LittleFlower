@@ -30,6 +30,7 @@ interface BudgetRow {
   payment_mode: string; // 'cash' | 'credit_card' | 'both'
   credit_card_id: string | null;
   debt_id: string | null;
+  carry_from_month: string | null;
   created_by: string;
   created_at: string;
   deleted_at: string | null;
@@ -67,6 +68,7 @@ function toBudget(row: BudgetRow): Budget {
     paymentMode: row.payment_mode as PaymentMode,
     creditCardId: row.credit_card_id,
     debtId: row.debt_id,
+    carryFromMonth: row.carry_from_month,
     createdBy: row.created_by,
     createdAt: row.created_at,
     deletedAt: row.deleted_at,
@@ -152,6 +154,7 @@ export interface InsertBudgetPayload {
   credit_card_id?: string;
   /** FK to debts.id — when set, expenses auto-create a debit transaction on this debt */
   debt_id?: string | null;
+  carry_from_month?: string | null; // 'YYYY-MM' — null/undefined = does not carry over
   created_by: string;        // userId
 }
 
@@ -162,9 +165,9 @@ export async function insertBudget(payload: InsertBudgetPayload, userId: string)
   await db.execute(
     `INSERT INTO budgets
        (id, household_id, name, description, category_id, start_month, end_month,
-        default_amount, payment_mode, credit_card_id, debt_id,
+        default_amount, payment_mode, credit_card_id, debt_id, carry_from_month,
         created_by, created_at, last_edited_by, last_edited_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       payload.household_id,
@@ -177,6 +180,7 @@ export async function insertBudget(payload: InsertBudgetPayload, userId: string)
       payload.payment_mode,
       payload.credit_card_id ?? null,
       payload.debt_id ?? null,
+      payload.carry_from_month ?? null,
       payload.created_by,
       now(),
       stamp.last_edited_by,
@@ -202,7 +206,7 @@ async function readExpenseSpan(budgetId: string): Promise<ExpenseSpan | null> {
 
 export async function updateBudget(
   id: string,
-  patch: Partial<Pick<InsertBudgetPayload, 'name' | 'description' | 'default_amount' | 'category_id' | 'start_month' | 'end_month' | 'debt_id' | 'payment_mode'>>,
+  patch: Partial<Pick<InsertBudgetPayload, 'name' | 'description' | 'default_amount' | 'category_id' | 'start_month' | 'end_month' | 'debt_id' | 'payment_mode' | 'carry_from_month'>>,
   userId: string,
 ): Promise<void> {
   // Backstop for offline races: re-check the range against the local ledger
@@ -231,6 +235,7 @@ export async function updateBudget(
   if (patch.start_month !== undefined) { fields.push('start_month = ?'); values.push(patch.start_month); }
   if ('end_month' in patch) { fields.push('end_month = ?'); values.push(patch.end_month ?? null); }
   if ('debt_id' in patch) { fields.push('debt_id = ?'); values.push(patch.debt_id ?? null); }
+  if ('carry_from_month' in patch) { fields.push('carry_from_month = ?'); values.push(patch.carry_from_month ?? null); }
 
   fields.push('last_edited_by = ?', 'last_edited_at = ?');
   values.push(stamp.last_edited_by, stamp.last_edited_at, id);
@@ -339,6 +344,8 @@ export interface RegisterFullPaymentPayload {
   householdId: string;
   month: string;           // 'YYYY-MM'
   amount: number;          // full budgeted amount for the month
+  /** Unpaid amount from earlier months, paid together with this one. */
+  carriedAmount?: number;
   spentAmount: number;     // already recorded (SUM of expenses — may be 0)
   debtId: string | null;
   userId: string;
@@ -348,7 +355,7 @@ export interface RegisterFullPaymentPayload {
 /**
  * Registers an expense for the remaining unspent balance and marks the budget
  * month as executed. Creates the budget_month row if it doesn't exist yet.
- * If spentAmount >= amount there is no remaining balance — only marks executed.
+ * If the month (with what it carries) is already covered there is no remaining balance — only marks executed.
  */
 export async function registerFullPaymentAndExecute(
   payload: RegisterFullPaymentPayload,
@@ -369,7 +376,7 @@ export async function registerFullPaymentAndExecute(
     );
   }
 
-  const remaining = Math.max(0, payload.amount - payload.spentAmount);
+  const remaining = Math.max(0, payload.amount + (payload.carriedAmount ?? 0) - payload.spentAmount);
   if (remaining > 0) {
     await recordExpense({
       household_id: payload.householdId,

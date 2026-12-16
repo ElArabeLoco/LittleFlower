@@ -26,7 +26,7 @@ const TABLE_COLUMNS: Record<string, string[]> = {
     'id', 'household_id', 'name', 'description', 'category_id',
     'start_month', 'end_month', 'default_amount', 'payment_mode',
     'credit_card_id', 'created_by', 'created_at', 'deleted_at',
-    'last_edited_by', 'last_edited_at', 'debt_id',
+    'last_edited_by', 'last_edited_at', 'debt_id', 'carry_from_month',
   ],
   budget_months: [
     'id', 'household_id', 'budget_id', 'month', 'amount', 'is_executed',

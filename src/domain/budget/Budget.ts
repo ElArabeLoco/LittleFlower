@@ -14,6 +14,8 @@ export interface Budget {
   creditCardId: string | null;
   /** FK to debts.id — when set, expenses on this budget auto-create a debt debit transaction */
   debtId: string | null;
+  /** First month whose unpaid amount carries over to the next (see carryOver.ts); null = it does not carry */
+  carryFromMonth: YearMonth | null;
   createdBy: string; // userId
   createdAt: ISODateTime;
   deletedAt: ISODateTime | null;

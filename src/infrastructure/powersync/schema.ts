@@ -60,6 +60,7 @@ const budgets = new Table(
     last_edited_by: column.text, // nullable
     last_edited_at: column.text, // nullable
     debt_id: column.text, // nullable — FK to debts.id if budget is debt-linked
+    carry_from_month: column.text, // 'YYYY-MM' nullable — unpaid amounts carry over from this month on
   },
   {
     indexes: {

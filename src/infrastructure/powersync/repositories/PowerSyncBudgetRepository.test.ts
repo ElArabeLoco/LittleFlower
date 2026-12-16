@@ -10,7 +10,7 @@ vi.mock('@/infrastructure/powersync/client', () => ({
 }));
 
 import { db } from '@/infrastructure/powersync/client';
-import { PowerSyncBudgetRepository, deleteBudget, updateBudget } from './PowerSyncBudgetRepository';
+import { PowerSyncBudgetRepository, deleteBudget, insertBudget, registerFullPaymentAndExecute, updateBudget } from './PowerSyncBudgetRepository';
 import { BudgetExpenseRangeError } from '@/domain/budget/budgetLifecycle';
 
 const mockGetAll = db.getAll as Mock;
@@ -28,7 +28,7 @@ function makeBudgetRow(overrides: Record<string, unknown> = {}) {
     default_amount: 1_500_000,
     payment_mode: 'cash',
     credit_card_id: null,
-    debt_id: null,
+    debt_id: null, carry_from_month: null,
     created_by: 'user-1',
     created_at: '2025-01-01T00:00:00Z',
     deleted_at: null,
@@ -255,5 +255,52 @@ describe('PowerSyncBudgetRepository', () => {
       await updateBudget('b1', { name: 'X' }, 'u1');
       expect(mockExecute).toHaveBeenCalledOnce();
     });
+  });
+});
+
+describe('carry over', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const base = {
+    household_id: 'hh-1', name: 'Energía', category_id: 'utilities', start_month: '2026-12',
+    default_amount: 120_000, payment_mode: 'cash' as const, created_by: 'user-1',
+  };
+
+  /** Column → value of the first INSERT. */
+  function inserted(table: string): Record<string, unknown> {
+    const call = mockExecute.mock.calls.find(([sql]) => String(sql).includes(`INSERT INTO ${table}`))!;
+    const columns = String(call[0]).match(/\(([^)]+)\)/)![1].split(',').map(c => c.trim());
+    return Object.fromEntries(columns.map((c, i) => [c, call[1][i]]));
+  }
+
+  it('insertBudget stores the month it carries from, null by default', async () => {
+    await insertBudget({ ...base, carry_from_month: '2026-12' }, 'user-1');
+    expect(inserted('budgets')).toMatchObject({ carry_from_month: '2026-12', created_by: 'user-1', debt_id: null });
+    vi.clearAllMocks();
+    await insertBudget(base, 'user-1');
+    expect(inserted('budgets')).toMatchObject({ carry_from_month: null });
+  });
+
+  it('updateBudget turns it off with null and leaves it alone when absent', async () => {
+    await updateBudget('budget-1', { carry_from_month: null }, 'user-1');
+    expect(mockExecute.mock.calls[0][0]).toContain('carry_from_month = ?');
+    expect(mockExecute.mock.calls[0][1][0]).toBeNull();
+    await updateBudget('budget-1', { name: 'Luz' }, 'user-1');
+    expect(mockExecute.mock.calls[1][0]).not.toContain('carry_from_month');
+  });
+
+  const payment = {
+    budgetId: 'budget-1', budgetMonthId: 'bm-1', householdId: 'hh-1', month: '2026-12', amount: 120_000,
+    spentAmount: 20_000, debtId: null, userId: 'user-1', paidWithCreditCard: false,
+  };
+
+  it('a full payment includes what the month carries', async () => {
+    await registerFullPaymentAndExecute({ ...payment, carriedAmount: 120_000 });
+    expect(inserted('expenses')).toMatchObject({ amount: 220_000 });
+  });
+
+  it('a full payment without anything carried stays the same', async () => {
+    await registerFullPaymentAndExecute(payment);
+    expect(inserted('expenses')).toMatchObject({ amount: 100_000 });
   });
 });

@@ -25,6 +25,7 @@ import { useDebtDetail } from '@/application/useDebtDetail';
 import { suggestPaymentSplit, type PaymentSplit } from '@/application/debtPlan';
 import { useNumberFormat } from '@/shared/hooks/useNumberFormat';
 import { useI18n } from '@/shared/i18n/useI18n';
+import { getToday } from '@/shared/helpers';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,10 +50,6 @@ export interface ExpenseFormDialogProps {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /** Payment split as typed in the form (financial debts only). */
 type SplitForm = Record<keyof PaymentSplit, string>;
@@ -94,7 +91,7 @@ export function ExpenseFormDialog({
 
   // Form state
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(todayISO());
+  const [date, setDate] = useState(getToday());
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +147,7 @@ export function ExpenseFormDialog({
 
   function resetForm() {
     setAmount('');
-    setDate(todayISO());
+    setDate(getToday());
     setNote('');
     setSplit(null);
     setError(null);
@@ -235,7 +232,7 @@ export function ExpenseFormDialog({
     if (pendingAmount <= 0) return;
     setQuickPaying(true);
     try {
-      const bmId = await saveExpense(pendingAmount, todayISO(), '', overrideCC);
+      const bmId = await saveExpense(pendingAmount, getToday(), '', overrideCC);
       await updateBudgetMonthExecution(bmId, true);
       handleOpenChange(false);
     } catch (err) {

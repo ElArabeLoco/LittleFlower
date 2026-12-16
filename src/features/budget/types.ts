@@ -39,6 +39,7 @@ export interface BudgetRow {
   payment_mode: string;
   household_id: string;
   debt_id: string | null;
+  carry_from_month: string | null;
 }
 
 export interface DebtOption {

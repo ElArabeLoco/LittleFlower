@@ -4,7 +4,7 @@ import { splitBudgetsByLifecycle } from './useBudgetManagementData';
 function b(id: string, name: string, payment_mode: string, end_month: string | null = null) {
   return {
     id, name, description: null, category_id: 'other', payment_mode,
-    default_amount: 0, household_id: 'h', start_month: '2025-01', end_month, debt_id: null,
+    default_amount: 0, household_id: 'h', start_month: '2025-01', end_month, debt_id: null, carry_from_month: null,
   };
 }
 
