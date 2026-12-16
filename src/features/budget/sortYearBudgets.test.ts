@@ -22,7 +22,7 @@ function makeBudget(
     household_id: 'hh-1',
     start_month: '2026-01',
     end_month: null,
-    debt_id: null,
+    debt_id: null, carry_from_month: null,
   };
 }
 

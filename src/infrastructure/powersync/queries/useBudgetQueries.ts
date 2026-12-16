@@ -5,7 +5,7 @@ import type { BudgetRow, BudgetMonthRow, BudgetExpenseSpanRow } from './types';
 export function useBudgetsQuery() {
   return useQuery<BudgetRow>(
     `SELECT id, name, description, category_id, payment_mode,
-            default_amount, household_id, start_month, end_month, debt_id
+            default_amount, household_id, start_month, end_month, debt_id, carry_from_month
      FROM budgets WHERE deleted_at IS NULL
      ORDER BY CASE payment_mode WHEN 'credit_card' THEN 0 WHEN 'both' THEN 1 ELSE 2 END, name ASC`,
   );

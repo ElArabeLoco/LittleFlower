@@ -15,6 +15,8 @@ export interface BudgetRow {
   start_month: string;
   end_month: string | null;
   debt_id: string | null;
+  /** First month whose unpaid amount carries over; null = it does not carry. */
+  carry_from_month: string | null;
 }
 
 /** First and last month with expenses (net non-zero) of one budget. */

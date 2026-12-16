@@ -15,7 +15,7 @@ function budget(id: string, overrides: Partial<BudgetRow> = {}): BudgetRow {
     household_id: 'h1',
     start_month: '2026-01',
     end_month: null,
-    debt_id: null,
+    debt_id: null, carry_from_month: null,
     ...overrides,
   };
 }
