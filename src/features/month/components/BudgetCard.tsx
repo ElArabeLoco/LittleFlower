@@ -176,6 +176,9 @@ export function BudgetCard({ budget, bm, spentAmount, carry, movedOn, month, hou
           householdId={householdId}
           userId={userId}
           debtId={budget.debt_id}
+          carriesOver={!!budget.carry_from_month}
+          carry={isExecuted ? null : carry}
+          finished={finished}
           budgetPaymentMode={budget.payment_mode as PaymentMode}
           trigger={<span />}
           defaultOpen

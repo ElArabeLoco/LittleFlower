@@ -648,6 +648,10 @@ export function YearViewV2() {
           householdId={householdId}
           userId={userId}
           debtId={expenseModal.debtId}
+          carriesOver={!!budgets.find(b => b.id === expenseModal.budgetId)?.carry_from_month}
+          carry={bmMap.get(`${expenseModal.budgetId}|${expenseModal.month}`)?.is_executed
+            ? null
+            : carried.get(`${expenseModal.budgetId}|${expenseModal.month}`) ?? null}
           budgetPaymentMode={expenseModal.paymentMode as PaymentMode}
           trigger={<span />}
           defaultOpen
