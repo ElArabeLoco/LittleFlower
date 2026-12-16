@@ -112,6 +112,9 @@ export function HomePage() {
           householdId={householdId}
           userId={userId}
           debtId={expenseFor.budget.debtId}
+          carriesOver={expenseFor.budget.carriesOver}
+          carry={expenseFor.budget.isExecuted ? null : expenseFor.budget.carry}
+          finished={expenseFor.budget.settlement.month < month}
           budgetPaymentMode={expenseFor.budget.paymentMode}
           trigger={<span />}
           defaultOpen

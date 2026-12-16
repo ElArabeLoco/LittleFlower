@@ -55,6 +55,8 @@ export interface MonthBudget {
   amount: number;
   /** Unpaid from earlier months, null when there is nothing. */
   carry: CarryOver | null;
+  /** The budget adds what it leaves unpaid to the next month. */
+  carriesOver: boolean;
   /** Everything to pay this month: its own amount plus what it carries. */
   due: number;
   /** Month record that "mark as paid" writes to (see settlementMonth). */
@@ -100,6 +102,7 @@ export function listMonthBudgets(
       name: budget.name,
       amount,
       carry,
+      carriesOver: !!budget.carry_from_month,
       due: amount + (carry?.total ?? 0),
       settlement: settlementMonth(budget, { month, planned: amount, budgetMonthId: budgetMonth?.id ?? null }, carry),
       paymentMode: budget.payment_mode as PaymentMode,
