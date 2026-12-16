@@ -2,17 +2,21 @@
  * AppNav — bottom navigation bar shared across all main pages.
  *
  * Mobile-first. Fixed to the bottom of the viewport. 4 tabs + profile avatar;
- * which paths each tab owns lives in navTabs.ts.
+ * which paths each tab owns lives in navTabs.ts. Gastos opens the view (Mes or
+ * Año) used last on this device.
  *
  * The active tab is marked by a ribbon hanging from the bar's top edge.
  */
 
+import { useEffect } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { House, ChartColumn, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
 import { useAuth } from '@/features/auth/useAuth';
 import { useI18n } from '@/shared/i18n/useI18n';
-import { activeNavTab, NAV_TABS, type NavPath, type NavTabKey } from './navTabs';
+import {
+  activeNavTab, NAV_TABS, SPENDING_VIEW_STORAGE_KEY, spendingPathOf, type NavPath, type NavTabKey,
+} from './navTabs';
 
 // ---------------------------------------------------------------------------
 // User avatar
@@ -92,6 +96,15 @@ export function AppNav() {
   const activeTab = activeNavTab(pathname);
   const isProfileActive = activeTab === 'profile';
 
+  const openSpendingPath = spendingPathOf(pathname);
+  const spendingPath = openSpendingPath
+    ?? spendingPathOf(localStorage.getItem(SPENDING_VIEW_STORAGE_KEY))
+    ?? '/month';
+
+  useEffect(() => {
+    if (openSpendingPath) localStorage.setItem(SPENDING_VIEW_STORAGE_KEY, openSpendingPath);
+  }, [openSpendingPath]);
+
   return (
     <>
       {/* Spacer so page content isn't hidden behind the fixed bar */}
@@ -106,7 +119,7 @@ export function AppNav() {
 
             return (
               <li key={tab.to} className="flex-1">
-                <NavTab to={tab.to} isActive={isActive} label={t.nav[tab.key]}>
+                <NavTab to={tab.key === 'spending' ? spendingPath : tab.to} isActive={isActive} label={t.nav[tab.key]}>
                   <Icon size={22} strokeWidth={isActive ? 2.25 : 1.75} aria-hidden="true" />
                 </NavTab>
               </li>

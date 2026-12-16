@@ -91,6 +91,16 @@ test.describe('Gastos tab: Mes · Año switch', () => {
     await expect(page).toHaveURL(/\/month/, { timeout: 10_000 });
   });
 
+  test('the Gastos tab returns to the view used last', async ({ page }) => {
+    const base = new BasePage(page);
+    await page.goto('/anual');
+    await base.waitForAppReady();
+    await base.clickNavTab('Finanzas');
+    await expect(page).toHaveURL(/\/finances/, { timeout: 10_000 });
+    await base.clickNavTab('Gastos');
+    await expect(page).toHaveURL(/\/anual/, { timeout: 10_000 });
+  });
+
   test('the month view links to the list of expenses', async ({ page }) => {
     await page.goto('/month');
     await page.getByRole('link', { name: /Ver la lista de gastos del mes/i }).click();
