@@ -11,6 +11,16 @@ Releases from v0.1.0 onward are automated via
 
 ---
 
+## [0.22.0](https://github.com/ElArabeLoco/LittleFlower/compare/littleflower-v0.21.0...littleflower-v0.22.0) (2026-12-16)
+
+
+### Features
+
+* **budgets:** choose which partidas carry over, one by one or all at once ([#97](https://github.com/ElArabeLoco/LittleFlower/issues/97)) ([855d3f2](https://github.com/ElArabeLoco/LittleFlower/commit/855d3f2d69f87ede7e0544b01353883d5ee25722))
+* **budgets:** show unpaid earlier months in Mes, Inicio, Año and Gráficas ([#95](https://github.com/ElArabeLoco/LittleFlower/issues/95)) ([afee036](https://github.com/ElArabeLoco/LittleFlower/commit/afee036d3df437e8c814fd89a3cc08c7049fe2a6))
+* **debts:** move settled debts to their own collapsed section ([#98](https://github.com/ElArabeLoco/LittleFlower/issues/98)) ([856278a](https://github.com/ElArabeLoco/LittleFlower/commit/856278a9028c47444dbf44757cfad1c2c9dbb1f8))
+* **expenses:** ask whether a payment settles an overdue month or is made now ([#96](https://github.com/ElArabeLoco/LittleFlower/issues/96)) ([c3afd2c](https://github.com/ElArabeLoco/LittleFlower/commit/c3afd2c13d3f5b22562fc190bde9f29ef9011fd8))
+
 ## [0.21.0](https://github.com/ElArabeLoco/LittleFlower/compare/littleflower-v0.20.0...littleflower-v0.21.0) (2026-12-16)
 
 
