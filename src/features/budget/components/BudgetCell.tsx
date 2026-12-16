@@ -20,6 +20,8 @@ interface BudgetCellProps {
   budgetMonthId: string | null;
   month: string;
   amount: number;
+  /** Unpaid from earlier months, due together with `amount`. */
+  carriedAmount: number;
   spentAmount: number;
   /** What this cell displays (null = unknown yet, e.g. spent in a future month). */
   lens: YearLens;
@@ -48,7 +50,7 @@ interface BudgetCellProps {
 
 export const BudgetCell = React.forwardRef<BudgetCellHandle, BudgetCellProps>(
   function BudgetCell({
-    budgetId, budgetName, budgetMonthId, month, amount, spentAmount, lens, value, editable, rowIdx, colIdx, selected, active,
+    budgetId, budgetName, budgetMonthId, month, amount, carriedAmount, spentAmount, lens, value, editable, rowIdx, colIdx, selected, active,
     isExecuted, isCurrent, isFuture, hasStarted, debtId, paymentMode,
     onTabNext, onTabPrev, onEnterDown, onOpenExpenses, onContextMenu, onForwardRequest, onSave,
   }, ref) {
@@ -83,7 +85,7 @@ export const BudgetCell = React.forwardRef<BudgetCellHandle, BudgetCellProps>(
     const canForward = !isPast;
 
     const ctxData: CellContextData = {
-      budgetId, budgetName, budgetMonthId, month, amount, spentAmount,
+      budgetId, budgetName, budgetMonthId, month, amount, carriedAmount, spentAmount,
       isExecuted, isPast, debtId, paymentMode,
     };
 
@@ -232,8 +234,9 @@ export const BudgetCell = React.forwardRef<BudgetCellHandle, BudgetCellProps>(
       );
     }
 
-    const over = spentAmount > 0 && spentAmount > amount;
-    const pct  = amount > 0 ? Math.min(1, spentAmount / amount) : (spentAmount > 0 ? 1 : 0);
+    const due  = amount + carriedAmount;
+    const over = spentAmount > 0 && spentAmount > due;
+    const pct  = due > 0 ? Math.min(1, spentAmount / due) : (spentAmount > 0 ? 1 : 0);
     const paidTint = lens === 'plan' && isExecuted;
 
     let text = '';
@@ -252,6 +255,7 @@ export const BudgetCell = React.forwardRef<BudgetCellHandle, BudgetCellProps>(
     }
 
     const title = `${t.yearView.budgetedRow}: ${formatCOP(amount)} · ${t.yearView.executedRow}: ${formatCOP(spentAmount)}`
+      + (carriedAmount > 0 ? ` · ${t.carry.yearRow}: ${formatCOP(carriedAmount)}` : '')
       + (isExecuted ? ` · ${t.yearView.legendPaid}` : '');
 
     return (
@@ -294,6 +298,11 @@ export const BudgetCell = React.forwardRef<BudgetCellHandle, BudgetCellProps>(
             )}
             style={{ width: `calc((100% - 4px) * ${pct})` }}
           />
+        )}
+
+        {/* Corner mark, like a spreadsheet note: this month also owes earlier ones. */}
+        {carriedAmount > 0 && !isExecuted && (
+          <span aria-hidden="true" className="absolute right-0 top-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-[var(--text-negative)]" />
         )}
 
         {value !== null && (

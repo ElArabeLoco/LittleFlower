@@ -8,6 +8,7 @@ import { CircleCheck } from 'lucide-react';
 import type { MonthBudget } from '@/application/homeSummary';
 import type { PaymentMode } from '@/domain/budget/Budget';
 import { useI18n } from '@/shared/i18n/useI18n';
+import { useCarryLabels } from '@/features/budget/useCarryLabels';
 import { AbbreviatedAmount } from '@/shared/ui/AbbreviatedAmount';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/cn';
@@ -30,6 +31,7 @@ interface PendingBudgetsCardProps {
 
 export function PendingBudgetsCard({ items, moreCount, totalText, busyId, error, onMarkExecuted }: PendingBudgetsCardProps) {
   const { t } = useI18n();
+  const { monthNames } = useCarryLabels();
   const modeLabel: Record<PaymentMode, string> = {
     cash: t.monthView.cashLabel,
     credit_card: t.monthView.creditCard,
@@ -67,8 +69,11 @@ export function PendingBudgetsCard({ items, moreCount, totalText, busyId, error,
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-semibold">{item.name}</span>
                 <span className={cn('block text-xs font-medium', MODE_INK[item.paymentMode])}>{modeLabel[item.paymentMode]}</span>
+                {item.carry && (
+                  <span className="block text-xs font-medium text-[var(--text-negative)]">{t.carry.overdue(monthNames(item.carry.items))}</span>
+                )}
               </span>
-              <AbbreviatedAmount value={item.amount} className="text-[15px] font-bold tabular-nums" />
+              <AbbreviatedAmount value={item.due} className="text-[15px] font-bold tabular-nums" />
               <Button
                 variant="outline"
                 size="sm"

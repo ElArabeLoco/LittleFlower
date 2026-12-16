@@ -7,12 +7,20 @@ import { ExpenseFormDialog } from '@/features/expenses/ExpenseFormDialog';
 import { AbbreviatedAmount } from '@/shared/ui/AbbreviatedAmount';
 import { cn } from '@/shared/ui/cn';
 import type { BudgetRow, BudgetMonthRow } from '@/application/useMonthViewData';
+import { useNumberFormat } from '@/shared/hooks/useNumberFormat';
+import { nextMonth } from '@/shared/helpers';
+import { settlementMonth, type CarryOver } from '@/domain/budget/carryOver';
+import { useCarryLabels } from '@/features/budget/useCarryLabels';
 import { MiniProgressBar } from './MiniProgressBar';
 
 interface BudgetCardProps {
   budget: BudgetRow;
   bm: BudgetMonthRow | null;
   spentAmount: number;
+  /** Unpaid amounts of earlier months that this one includes. */
+  carry: CarryOver | null;
+  /** What this month left unpaid and went to the next one. */
+  movedOn: number;
   month: string;
   householdId: string;
   userId: string;
@@ -36,20 +44,28 @@ function HighlightedName({ name, query }: { name: string; query: string }) {
 }
 
 
-export function BudgetCard({ budget, bm, spentAmount, month, householdId, userId, highlightText = '', onToggleExecution }: BudgetCardProps) {
+export function BudgetCard({ budget, bm, spentAmount, carry, movedOn, month, householdId, userId, highlightText = '', onToggleExecution }: BudgetCardProps) {
   const { t } = useI18n();
+  const { formatCOP } = useNumberFormat();
+  const { monthName, monthNames } = useCarryLabels();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const expenseOpenKeyRef = useRef(0);
 
   const amount = bm?.amount ?? budget.default_amount;
   const isExecuted = bm?.is_executed === 1;
-  const overBudget = spentAmount > amount;
-  const remaining = amount - spentAmount;
-  const pct = amount > 0 ? Math.round((spentAmount / amount) * 100) : 0;
+  const due = amount + (carry?.total ?? 0);
+  const overBudget = spentAmount > due;
+  const remaining = due - spentAmount;
+  const pct = due > 0 ? Math.round((spentAmount / due) * 100) : 0;
+  const finished = budget.end_month !== null && budget.end_month < month;
   const hasExpenses = spentAmount > 0;
 
   async function toggleExecution() {
-    await onToggleExecution(bm, budget, month, amount, isExecuted);
+    const target = settlementMonth(budget, { month, planned: amount, budgetMonthId: bm?.id ?? null }, carry);
+    const targetRow = target.month === month || !target.budgetMonthId
+      ? bm
+      : { id: target.budgetMonthId, budget_id: budget.id, month: target.month, amount: target.planned, is_executed: 0 };
+    await onToggleExecution(targetRow, budget, target.month, target.planned, isExecuted);
   }
 
   return (
@@ -75,6 +91,7 @@ export function BudgetCard({ budget, bm, spentAmount, month, householdId, userId
             </p>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {getCategoryName(budget.category_id)}
+              {finished && ` · ${t.carry.finished}`}
             </p>
           </div>
           <button
@@ -91,6 +108,17 @@ export function BudgetCard({ budget, bm, spentAmount, month, householdId, userId
           </button>
         </div>
 
+        {carry && !isExecuted && (
+          <p className="px-4 pb-2 text-xs font-medium text-[var(--text-negative)]">
+            {t.carry.includes(formatCOP(carry.total), monthNames(carry.items))}
+          </p>
+        )}
+        {movedOn > 0 && (
+          <p className="px-4 pb-2 text-xs font-medium text-[var(--text-secondary)]">
+            {t.carry.movedOn(formatCOP(movedOn), monthName(nextMonth(month)))}
+          </p>
+        )}
+
         <button
           className="w-full grid grid-cols-3 gap-1 px-4 pb-3 text-left hover:bg-[var(--bg-hover)] transition-colors rounded-b-xl"
           onClick={() => { expenseOpenKeyRef.current += 1; setExpenseOpen(true); }}
@@ -99,7 +127,7 @@ export function BudgetCard({ budget, bm, spentAmount, month, householdId, userId
           <div>
             <p className="text-xs text-[var(--text-muted)] mb-0.5">{t.monthView.budgetLabel}</p>
             <p className="text-sm font-medium text-[var(--text-secondary)] tabular-nums">
-              <AbbreviatedAmount value={amount} />
+              <AbbreviatedAmount value={due} />
             </p>
           </div>
           <div>

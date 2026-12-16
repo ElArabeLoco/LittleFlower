@@ -1,5 +1,6 @@
 import { getCategoryName } from '@/domain/budget/categories';
 import type { BudgetRow, BudgetMonthRow } from '@/application/useMonthViewData';
+import type { CarryOverMap } from '@/domain/budget/carryOver';
 import type { SortKey } from '@/features/month/components/FilterSortBar';
 
 export function sortAndFilterBudgets(
@@ -8,7 +9,12 @@ export function sortAndFilterBudgets(
   filterText: string,
   bmMap: Map<string, BudgetMonthRow>,
   month: string,
+  carried: CarryOverMap = new Map(),
 ): BudgetRow[] {
+  /** Everything due in the month: its own amount plus what it carries unpaid. */
+  const due = (b: BudgetRow) =>
+    (bmMap.get(`${b.id}|${month}`)?.amount ?? b.default_amount) + (carried.get(`${b.id}|${month}`)?.total ?? 0);
+
   const q = filterText.toLowerCase().trim();
   const filtered = q ? budgets.filter(b => b.name.toLowerCase().includes(q)) : budgets;
 
@@ -21,21 +27,17 @@ export function sortAndFilterBudgets(
         const execB = bmB?.is_executed === 1 ? 1 : 0;
         if (execA !== execB) return execA - execB;
         if (execA === 0) {
-          const amtA = bmA?.amount ?? a.default_amount;
-          const amtB = bmB?.amount ?? b.default_amount;
+          const amtA = due(a);
+          const amtB = due(b);
           if (amtB !== amtA) return amtB - amtA;
         }
         return a.name.localeCompare(b.name);
       }
       case 'value-desc': {
-        const amtA = bmMap.get(`${a.id}|${month}`)?.amount ?? a.default_amount;
-        const amtB = bmMap.get(`${b.id}|${month}`)?.amount ?? b.default_amount;
-        return amtB - amtA;
+        return due(b) - due(a);
       }
       case 'value-asc': {
-        const amtA = bmMap.get(`${a.id}|${month}`)?.amount ?? a.default_amount;
-        const amtB = bmMap.get(`${b.id}|${month}`)?.amount ?? b.default_amount;
-        return amtA - amtB;
+        return due(a) - due(b);
       }
       case 'name-asc':
         return a.name.localeCompare(b.name);

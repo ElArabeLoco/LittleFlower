@@ -98,6 +98,19 @@ describe('listMonthBudgets', () => {
   });
 });
 
+describe('listMonthBudgets with unpaid earlier months', () => {
+  const november = { month: '2026-09', amount: 50_000, planned: 50_000, budgetMonthId: null };
+  const carried = new Map([[`agua|${MONTH}`, { total: 50_000, items: [november], lastMonth: november }]]);
+
+  it('puts overdue partidas first and adds what they carry', () => {
+    const { pending, pendingTotal } = listMonthBudgets(
+      [], [budget('arriendo', { default_amount: 900_000 }), budget('agua')], new Map(), MONTH, carried,
+    );
+    expect(pending.map(b => [b.id, b.amount, b.due])).toEqual([['agua', 100_000, 150_000], ['arriendo', 900_000, 900_000]]);
+    expect(pendingTotal).toBe(1_050_000);
+  });
+});
+
 describe('greetingPeriod', () => {
   it('splits the day into morning, afternoon and evening', () => {
     expect(greetingPeriod(5)).toBe('morning');

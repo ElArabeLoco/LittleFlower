@@ -8,6 +8,8 @@ export interface StatusCell {
   monthLabel: string;
   started: boolean;
   planned: number;
+  /** Unpaid from earlier months. */
+  carried: number;
   spent: number;
   executed: boolean;
   /** month relative to the current one */
@@ -40,16 +42,18 @@ export function YearViewStatusBar({ lens, cell, range }: YearViewStatusBarProps)
 
   let body: React.ReactNode;
   if (cell) {
-    const over = cell.spent > cell.planned;
-    const pct = cell.planned > 0 && cell.spent > 0 ? ` (${Math.round((cell.spent / cell.planned) * 100)} %)` : '';
+    const due = cell.planned + cell.carried;
+    const over = cell.spent > due;
+    const pct = due > 0 && cell.spent > 0 ? ` (${Math.round((cell.spent / due) * 100)} %)` : '';
     let state = y.statusPlanned;
     if (cell.executed) state = y.statusPaid;
-    else if (over) state = y.statusOverBy(formatCOP(cell.spent - cell.planned));
+    else if (over) state = y.statusOverBy(formatCOP(cell.spent - due));
     else if (cell.when !== 'future') state = y.statusPending;
     body = cell.started ? (
       <>
         <span className="font-semibold text-[var(--text-primary)]">{cell.budgetName} · {cell.monthLabel}</span>
         <span>{y.budgetedRow} {formatCOP(cell.planned)}</span>
+        {cell.carried > 0 && <span className="font-semibold text-[var(--text-negative)]">{t.carry.yearRow} {formatCOP(cell.carried)}</span>}
         <span>{y.executedRow} {formatCOP(cell.spent)}{pct}</span>
         <span className={cn('font-semibold', over && !cell.executed && 'text-[var(--text-negative)]')}>{state}</span>
       </>

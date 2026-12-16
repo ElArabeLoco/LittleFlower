@@ -66,24 +66,28 @@ export function MonthViewPageV2() {
     trm,
     totalAvailable,
     hasMissingTrm,
+    carried,
     ccTotals,
     cashTotals,
     cashRealSpent,
   } = useMonthViewData(month);
 
   const sortedCCBudgets = useMemo(
-    () => sortAndFilterBudgets(creditCardBudgets, sortKey, filterText, bmMap, month),
-    [creditCardBudgets, sortKey, filterText, bmMap, month],
+    () => sortAndFilterBudgets(creditCardBudgets, sortKey, filterText, bmMap, month, carried),
+    [creditCardBudgets, sortKey, filterText, bmMap, month, carried],
   );
   const sortedCashBudgets = useMemo(
-    () => sortAndFilterBudgets(cashBudgets, sortKey, filterText, bmMap, month),
-    [cashBudgets, sortKey, filterText, bmMap, month],
+    () => sortAndFilterBudgets(cashBudgets, sortKey, filterText, bmMap, month, carried),
+    [cashBudgets, sortKey, filterText, bmMap, month, carried],
   );
 
   const totalMatchCount = sortedCCBudgets.length + sortedCashBudgets.length;
 
   const totalBudgeted = cashTotals.budgeted;
   const totalSpent = cashTotals.spent;
+  const cashCarried = cashBudgets.reduce(
+    (sum, b) => (b.payment_mode === 'cash' ? sum + (carried.get(`${b.id}|${month}`)?.total ?? 0) : sum), 0,
+  );
 
   return (
     <div className="min-h-screen bg-[var(--bg-app)] flex flex-col">
@@ -136,6 +140,7 @@ export function MonthViewPageV2() {
             totalBudgeted={totalBudgeted}
             totalSpent={totalSpent}
             totalRealSpent={cashRealSpent}
+            carriedAmount={cashCarried}
             hasMissingTrm={hasMissingTrm}
           />
 
@@ -165,6 +170,7 @@ export function MonthViewPageV2() {
               budgets={sortedCCBudgets}
               bmMap={bmMap}
               expenseMap={expenseMap}
+              carried={carried}
               month={month}
               householdId={householdId}
               userId={userId}
@@ -182,6 +188,7 @@ export function MonthViewPageV2() {
               budgets={sortedCashBudgets}
               bmMap={bmMap}
               expenseMap={expenseMap}
+              carried={carried}
               month={month}
               householdId={householdId}
               userId={userId}

@@ -5,6 +5,8 @@ import { useExpenseSumsByModeForRange } from '@/infrastructure/powersync/queries
 import { useActiveIncomes, useIncomeMonthsForRange } from '@/infrastructure/powersync/queries/useIncomeQueries';
 import { useMonthlyRates } from './useExchangeRates';
 import { isActiveInRange } from './yearViewLens';
+import { useCarryOver } from './useCarryOver';
+import type { CarryOverMap } from '@/domain/budget/carryOver';
 import type { BudgetRow, BudgetMonthRow } from '@/infrastructure/powersync/queries/types';
 
 export type { BudgetRow, BudgetMonthRow };
@@ -35,6 +37,13 @@ export interface YearViewData {
   cashMetricsMap: Map<string, MonthMetrics>;
   /** Lookup: month → cash-only expenses for that month (used by Balance real row). */
   cashExpenseByMonth: Map<string, number>;
+  /** `${budgetId}|${month}` → unpaid amount carried into that month (see useCarryOver). */
+  carried: CarryOverMap;
+  /**
+   * Lookup: month → unpaid cash amounts carried into it. Kept apart from the
+   * planned amounts: adding both over a year would count an installment twice.
+   */
+  carriedCashByMonth: Map<string, number>;
 }
 
 /**
@@ -115,6 +124,12 @@ export function useYearViewData(year: number, months: string[]): YearViewData {
     [allBudgets, fromMonth, toMonth],
   );
 
+  const carried = useCarryOver(allBudgets);
+  const carriedCashByMonth = useMemo(() => new Map(months.map(month => [
+    month,
+    allBudgets.reduce((sum, b) => (b.payment_mode === 'cash' ? sum + (carried.get(`${b.id}|${month}`)?.total ?? 0) : sum), 0),
+  ])), [months, allBudgets, carried]);
+
   // Dual-mode budgets appear in BOTH groups
   const creditCardBudgets = useMemo(
     () => budgets.filter(b => b.payment_mode === 'credit_card' || b.payment_mode === 'both'),
@@ -168,5 +183,7 @@ export function useYearViewData(year: number, months: string[]): YearViewData {
     ccMetricsMap,
     cashMetricsMap,
     cashExpenseByMonth,
+    carried,
+    carriedCashByMonth,
   };
 }

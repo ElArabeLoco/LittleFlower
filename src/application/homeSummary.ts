@@ -8,6 +8,7 @@
 
 import type { PaymentMode } from '@/domain/budget/Budget';
 import type { BudgetMonthRow, BudgetRow } from '@/infrastructure/powersync/queries/types';
+import { settlementMonth, type CarryOver, type CarryOverMap, type MonthRecord } from '@/domain/budget/carryOver';
 
 // ---------------------------------------------------------------------------
 // Month balance
@@ -52,6 +53,12 @@ export interface MonthBudget {
   name: string;
   /** Planned amount for the month (override or default). */
   amount: number;
+  /** Unpaid from earlier months, null when there is nothing. */
+  carry: CarryOver | null;
+  /** Everything to pay this month: its own amount plus what it carries. */
+  due: number;
+  /** Month record that "mark as paid" writes to (see settlementMonth). */
+  settlement: MonthRecord;
   paymentMode: PaymentMode;
   debtId: string | null;
   budgetMonth: BudgetMonthRow | null;
@@ -61,7 +68,7 @@ export interface MonthBudget {
 export interface MonthBudgets {
   /** Every active budget once, in the order the groups list them. */
   all: MonthBudget[];
-  /** Not yet executed, largest planned amount first. */
+  /** Not yet executed: overdue ones first, then the largest amount. */
   pending: MonthBudget[];
   pendingTotal: number;
   executedCount: number;
@@ -77,6 +84,7 @@ export function listMonthBudgets(
   cashBudgets: BudgetRow[],
   bmMap: Map<string, BudgetMonthRow>,
   month: string,
+  carried: CarryOverMap = new Map(),
 ): MonthBudgets {
   const seen = new Set<string>();
   const all: MonthBudget[] = [];
@@ -85,10 +93,15 @@ export function listMonthBudgets(
     if (seen.has(budget.id)) continue;
     seen.add(budget.id);
     const budgetMonth = bmMap.get(`${budget.id}|${month}`) ?? null;
+    const carry = carried.get(`${budget.id}|${month}`) ?? null;
+    const amount = budgetMonth?.amount ?? budget.default_amount;
     all.push({
       id: budget.id,
       name: budget.name,
-      amount: budgetMonth?.amount ?? budget.default_amount,
+      amount,
+      carry,
+      due: amount + (carry?.total ?? 0),
+      settlement: settlementMonth(budget, { month, planned: amount, budgetMonthId: budgetMonth?.id ?? null }, carry),
       paymentMode: budget.payment_mode as PaymentMode,
       debtId: budget.debt_id,
       budgetMonth,
@@ -96,12 +109,13 @@ export function listMonthBudgets(
     });
   }
 
-  const pending = all.filter(b => !b.isExecuted).sort((a, b) => b.amount - a.amount);
+  const pending = all.filter(b => !b.isExecuted)
+    .sort((a, b) => Number(!!b.carry) - Number(!!a.carry) || b.due - a.due);
 
   return {
     all,
     pending,
-    pendingTotal: pending.reduce((sum, b) => sum + b.amount, 0),
+    pendingTotal: pending.reduce((sum, b) => sum + b.due, 0),
     executedCount: all.length - pending.length,
     totalCount: all.length,
   };
